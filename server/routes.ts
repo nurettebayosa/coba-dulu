@@ -1,5 +1,6 @@
 // HTTP handlers (Web Request/Response), shared by the Vercel functions in /api and the dev server.
 
+import { tryonTitle } from "../src/lib/title.ts";
 import { createHash } from "node:crypto";
 import { kvAsync } from "./kv.ts";
 import { clothsy } from "./clothsy.ts";
@@ -27,7 +28,7 @@ export async function tryonStart(req: Request) {
   const piece = await getPiece(String(form.get("pieceId") || ""), store);
   const origin = new URL(req.url).origin;
   const garment: Garment | null = piece && {
-    id: piece.id, title: piece.title,
+    id: piece.id, title: tryonTitle(piece.title, piece.kind),
     bytes: async () => {
       if (piece.photo.startsWith("/api/photo/")) { const p = await getPhoto(piece.id, store, "tryon"); if (!p) throw new Error("photo gone"); return { data: p.data, type: p.type }; }
       const r = await fetch(new URL(piece.tryonPhoto ?? piece.photo, origin)); if (!r.ok) throw new Error("garment photo unavailable");

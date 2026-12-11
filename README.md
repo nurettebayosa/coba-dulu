@@ -31,6 +31,7 @@ Built for HackTheFashion Global '26 with the Clothsy AI API.
 - Retries only on 429, 500, 502, 503 and network errors, with backoff and `Retry-After`. Branches on the error `code`, never the message, and shows our own wording for each code.
 - A cache keyed by a hash of the photo and the piece returns an earlier result for the same pair without a new credit.
 - Limits per visitor and per day protect the team's credits.
+- The `title` Clothsy reads names the garment type: when a seller's title doesn't ("Vintage 90s, 9/10"), the server adds it from the piece's kind ("… (jacket)"), since Clothsy uses the title for fit and placement (`src/lib/title.ts`).
 - Every result is captioned "AI-generated try-on by Clothsy AI", matching the label Clothsy embeds in the file.
 - The garment image Clothsy reads is not the listing photo: it is cut down to the garment using the seller's own measuring taps (seams, hem, cuffs) with a margin, and trimmed so the sheet of paper stays out (`src/lib/crop.ts`). The buyer still sees the full photo with the paper, as proof of the measuring.
 
