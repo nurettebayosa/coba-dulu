@@ -1,4 +1,6 @@
 import { DIMS, HOW, type Dim, type Kind, type Sizes } from "../lib/fit.ts";
+import { garmentCrop } from "../lib/crop.ts";
+import type { Pt } from "../lib/measure.ts";
 import { measureTool } from "../ui/measureTool.ts";
 import { shrink } from "../tryon.ts";
 import { esc, toast } from "../util.ts";
@@ -56,6 +58,7 @@ export function sellView(main: HTMLElement) {
   // How the sizes were taken. Only "a4" lets the listing say it was measured against paper.
   let mode: "a4" | "typed" = "a4";
   let paperUsed: "a4" | "f4" = "a4";
+  let where: { garment: Pt[]; paper: Pt[]; width: number; height: number } | undefined;
   const toggle = main.querySelector<HTMLButtonElement>("#s-typed")!;
   function startTool() {
     if (mode === "typed") {
@@ -63,7 +66,7 @@ export function sellView(main: HTMLElement) {
       return;
     }
     if (!img) return;
-    measureTool({ host: tool, image: img, kind, onChange: (s, ready, paper) => { sizes = s; measured = ready; paperUsed = paper; } });
+    measureTool({ host: tool, image: img, kind, onChange: (s, ready, paper, w) => { sizes = s; measured = ready; paperUsed = paper; where = w; } });
   }
   main.querySelector<HTMLInputElement>("#s-photo")!.addEventListener("change", async e => {
     const f = (e.target as HTMLInputElement).files?.[0]; if (!f) return;
@@ -105,6 +108,8 @@ export function sellView(main: HTMLElement) {
     const go = main.querySelector<HTMLButtonElement>("#f-go")!; go.disabled = true; go.textContent = "Making the link…";
     const body = new FormData();
     body.append("photo", photo!, "piece.jpg");
+    const cropped = mode === "a4" && img && where ? await tryonCrop(img, where) : null;
+    if (cropped) body.append("tryonPhoto", cropped, "garment.jpg");
     body.append("piece", JSON.stringify({
       title: v("#f-title"), kind, price, stretch: main.querySelector<HTMLInputElement>("#f-stretch")!.checked,
       condition: v("#f-cond"), sizes, measuredWith: mode === "typed" ? "typed" : paperUsed,
@@ -123,4 +128,14 @@ export function sellView(main: HTMLElement) {
     main.querySelector("#cp-cap")!.addEventListener("click", () => navigator.clipboard.writeText(caption).then(() => toast("Caption copied")));
     main.querySelector("#s-done")!.scrollIntoView({ behavior: "smooth" });
   });
+}
+
+/** The listing photo cut down to the measured garment, paper left out: what the try-on reads. */
+async function tryonCrop(img: HTMLImageElement, w: { garment: Pt[]; paper: Pt[]; width: number; height: number }): Promise<Blob | null> {
+  const r = garmentCrop(w.garment, w.paper, w.width, w.height);
+  if (!r) return null;
+  const c = document.createElement("canvas");
+  c.width = r.w; c.height = r.h;
+  c.getContext("2d")!.drawImage(img, r.x, r.y, r.w, r.h, 0, 0, r.w, r.h);
+  return new Promise(res => c.toBlob(b => res(b), "image/jpeg", 0.9));
 }

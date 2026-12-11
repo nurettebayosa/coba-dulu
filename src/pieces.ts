@@ -9,6 +9,8 @@ export type Piece = {
   stretch: boolean;
   condition: string;
   photo: string; // HTTPS URL (or site path for the built-in samples)
+  /** Garment-only crop the try-on reads (built-in samples; seller crops are stored server-side). */
+  tryonPhoto?: string;
   sizes: Sizes;
   measuredWith: "a4" | "f4" | "typed";
   seller: { name: string; wa?: string };
@@ -21,14 +23,14 @@ export type Piece = {
 export const SAMPLES: Piece[] = [
   {
     id: "sample-blazer", serial: "0417", title: "Grey cropped wool blazer", kind: "outer", price: 145000, stretch: false,
-    condition: "Worn a few times. No marks, lining intact, one button.", photo: "/samples/blazer.jpg",
+    condition: "Worn a few times. No marks, lining intact, one button.", photo: "/samples/blazer.jpg", tryonPhoto: "/samples/blazer-tryon.jpg",
     sizes: { chest: { cm: 53 }, shoulder: { cm: 44 }, length: { cm: 52 }, sleeve: { cm: 58 } },
     measuredWith: "typed", seller: { name: "Sample seller" }, sample: true,
     credit: "Photo: Skylar Kang, Pexels",
   },
   {
     id: "sample-gingham", serial: "0418", title: "Gingham blouse with white collar", kind: "top", price: 85000, stretch: false,
-    condition: "Like new. Cuffs and collar bright white.", photo: "/samples/gingham.jpg",
+    condition: "Like new. Cuffs and collar bright white.", photo: "/samples/gingham.jpg", tryonPhoto: "/samples/gingham-tryon.jpg",
     sizes: { chest: { cm: 47 }, shoulder: { cm: 38 }, length: { cm: 58 }, sleeve: { cm: 56 } },
     measuredWith: "typed", seller: { name: "Sample seller" }, sample: true,
     credit: "Photo: Dhanjit Sharma, Pexels",

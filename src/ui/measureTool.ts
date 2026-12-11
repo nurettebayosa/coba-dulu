@@ -7,7 +7,7 @@ import { DIMS, HOW, type Dim, type Kind, type Sizes } from "../lib/fit.ts";
 
 const LABEL: Record<Dim, string> = { chest: "Chest", waist: "Waist", hip: "Hips", shoulder: "Shoulders", sleeve: "Sleeve", length: "Length", inseam: "Inseam" };
 
-type Opts = { host: HTMLElement; image: HTMLImageElement; kind: Kind; onChange?: (sizes: Sizes, ready: boolean, paper: Paper) => void };
+type Opts = { host: HTMLElement; image: HTMLImageElement; kind: Kind; onChange?: (sizes: Sizes, ready: boolean, paper: Paper, where?: { garment: Pt[]; paper: Pt[]; width: number; height: number }) => void };
 const PAPER_KEY = "cobadulu.paper";
 
 export function measureTool({ host, image, kind, onChange }: Opts) {
@@ -132,7 +132,7 @@ export function measureTool({ host, image, kind, onChange }: Opts) {
       items.push(`<li class="${m ? "done" : ""}" ${on ? 'aria-current="step"' : ""}><span class="label">${LABEL[d]}</span><span class="val">${m ? `${m.cm.toFixed(1)} <span class="pm">±${m.err}</span> cm` : "–"}</span></li>`);
     }
     stepsEl.innerHTML = items.join("");
-    onChange?.(s, c.what === "done" && problems.length === 0, paperKind);
+    onChange?.(s, c.what === "done" && problems.length === 0, paperKind, { garment: dims.flatMap(d => lines[d] ?? []).map(p => ({ ...p })), paper: paper.map(p => ({ ...p })), width: W, height: H });
   }
 
   // ---- pointer handling: place on release, drag existing points, loupe while touching ----

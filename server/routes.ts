@@ -29,8 +29,8 @@ export async function tryonStart(req: Request) {
   const garment: Garment | null = piece && {
     id: piece.id, title: piece.title,
     bytes: async () => {
-      if (piece.photo.startsWith("/api/photo/")) { const p = await getPhoto(piece.id, store); if (!p) throw new Error("photo gone"); return { data: p.data, type: p.type }; }
-      const r = await fetch(new URL(piece.photo, origin)); if (!r.ok) throw new Error("garment photo unavailable");
+      if (piece.photo.startsWith("/api/photo/")) { const p = await getPhoto(piece.id, store, "tryon"); if (!p) throw new Error("photo gone"); return { data: p.data, type: p.type }; }
+      const r = await fetch(new URL(piece.tryonPhoto ?? piece.photo, origin)); if (!r.ok) throw new Error("garment photo unavailable");
       return { data: new Uint8Array(await r.arrayBuffer()), type: r.headers.get("content-type") || "image/jpeg" };
     },
   };
@@ -59,7 +59,8 @@ export async function piecesCreate(req: Request) {
   const file = form.get("photo");
   if (!(file instanceof Blob)) return json(400, { message: "Choose a photo of the piece." });
   let raw: unknown; try { raw = JSON.parse(String(form.get("piece") || "{}")); } catch { return json(400, { message: "The listing couldn't be read." }); }
-  const out = await createPiece(raw, new Uint8Array(await file.arrayBuffer()), store);
+  const crop = form.get("tryonPhoto");
+  const out = await createPiece(raw, new Uint8Array(await file.arrayBuffer()), store, crop instanceof Blob ? new Uint8Array(await crop.arrayBuffer()) : undefined);
   return json(out.http, out.body);
 }
 

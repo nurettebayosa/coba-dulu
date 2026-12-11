@@ -42,7 +42,7 @@ export function cleanPiece(raw: unknown): { ok: true; piece: Omit<Piece, "id" | 
   };
 }
 
-export async function createPiece(raw: unknown, photo: Uint8Array, kv: KV): Promise<{ http: number; body: Record<string, unknown> }> {
+export async function createPiece(raw: unknown, photo: Uint8Array, kv: KV, tryonPhoto?: Uint8Array): Promise<{ http: number; body: Record<string, unknown> }> {
   const type = imageType(photo);
   if (!type) return { http: 400, body: { message: "The photo must be a JPEG or PNG." } };
   if (photo.byteLength > 900 * 1024) return { http: 413, body: { message: "The photo is too large. Try again: it is shrunk on your phone first." } };
@@ -53,6 +53,9 @@ export async function createPiece(raw: unknown, photo: Uint8Array, kv: KV): Prom
   const piece: Piece = { ...c.piece, id, serial, photo: `/api/photo/${id}` };
   await kv.set(`piece:${id}`, piece, TTL);
   await kv.set(`photo:${id}`, { type, b64: Buffer.from(photo).toString("base64") }, TTL);
+  // The garment-only crop for the try-on, when the seller measured on the photo.
+  const ct = tryonPhoto && imageType(tryonPhoto);
+  if (tryonPhoto && ct && tryonPhoto.byteLength <= 900 * 1024) await kv.set(`photo:${id}:tryon`, { type: ct, b64: Buffer.from(tryonPhoto).toString("base64") }, TTL);
   return { http: 201, body: { id } };
 }
 
@@ -60,7 +63,7 @@ export async function getPiece(id: string, kv: KV): Promise<Piece | null> {
   return SAMPLES.find(p => p.id === id) ?? (await kv.get<Piece>(`piece:${id}`));
 }
 
-export async function getPhoto(id: string, kv: KV): Promise<{ type: string; data: Uint8Array } | null> {
-  const p = await kv.get<{ type: string; b64: string }>(`photo:${id}`);
+export async function getPhoto(id: string, kv: KV, which: "listing" | "tryon" = "listing"): Promise<{ type: string; data: Uint8Array } | null> {
+  const p = (which === "tryon" ? await kv.get<{ type: string; b64: string }>(`photo:${id}:tryon`) : null) ?? await kv.get<{ type: string; b64: string }>(`photo:${id}`);
   return p ? { type: p.type, data: new Uint8Array(Buffer.from(p.b64, "base64")) } : null;
 }

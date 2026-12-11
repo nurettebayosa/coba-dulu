@@ -32,6 +32,7 @@ Built for HackTheFashion Global '26 with the Clothsy AI API.
 - A cache keyed by a hash of the photo and the piece returns an earlier result for the same pair without a new credit.
 - Limits per visitor and per day protect the team's credits.
 - Every result is captioned "AI-generated try-on by Clothsy AI", matching the label Clothsy embeds in the file.
+- The garment image Clothsy reads is not the listing photo: it is cut down to the garment using the seller's own measuring taps (seams, hem, cuffs) with a margin, and trimmed so the sheet of paper stays out (`src/lib/crop.ts`). The buyer still sees the full photo with the paper, as proof of the measuring.
 
 ## How measuring works
 
