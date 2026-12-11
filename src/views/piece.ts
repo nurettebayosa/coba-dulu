@@ -1,7 +1,7 @@
 import { compareFit, DIMS, HOW, type Dim, type FitResult, type Sizes } from "../lib/fit.ts";
 import { formatPrice, loadPiece, mySizes, saveMySizes, type Piece } from "../pieces.ts";
 import { measureTool } from "../ui/measureTool.ts";
-import { checkPhoto, runTryon, shrink, poseOverlay, warmPose } from "../tryon.ts";
+import { checkPhoto, runTryon, shrink, poseOverlay, warmPose, isPoseReady } from "../tryon.ts";
 import { esc, toast } from "../util.ts";
 
 const LABEL: Record<Dim, string> = { chest: "Chest", waist: "Waist", hip: "Hips", shoulder: "Shoulders", sleeve: "Sleeve", length: "Length", inseam: "Inseam" };
@@ -114,10 +114,12 @@ export async function pieceView(main: HTMLElement, id: string) {
   typeForm(); showFit();
 
   // ---------- try-on ----------
-  // Load the body check as the buyer reaches this section, so their photo is checked at once.
+  // Start loading the body check (about 9 MB the first time) while the buyer reads the piece and
+  // checks the fit, so their photo is checked at once. Sooner if they head straight for the try-on.
+  const warmTimer = setTimeout(warmPose, 3000);
   const trySection = main.querySelector("#try");
   if (trySection && "IntersectionObserver" in window) {
-    const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { warmPose(); io.disconnect(); } }, { rootMargin: "200px" });
+    const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { clearTimeout(warmTimer); warmPose(); io.disconnect(); } }, { rootMargin: "300px" });
     io.observe(trySection);
   }
   const coachEl = main.querySelector<HTMLElement>("#coach")!;
@@ -125,7 +127,7 @@ export async function pieceView(main: HTMLElement, id: string) {
   main.querySelector<HTMLInputElement>("#photo")!.addEventListener("change", async e => {
     const f = (e.target as HTMLInputElement).files?.[0]; if (!f) return;
     tryOut.innerHTML = "";
-    coachEl.innerHTML = `<p class="how">Checking your photo on this phone…</p>`;
+    coachEl.innerHTML = `<p class="how">${isPoseReady() ? "Checking your photo on this phone…" : "Loading the body check (first time only), then checking your photo on this phone…"}</p>`;
     let shrunk: Awaited<ReturnType<typeof shrink>>;
     try { shrunk = await shrink(f); } catch { coachEl.innerHTML = `<ul class="issues"><li class="stop">This file isn't a photo we can read. Use a JPEG or PNG.</li></ul>`; return; }
     const { issues, modelRan, ms, loadMs, poses } = await checkPhoto(shrunk.bitmap, piece.kind);

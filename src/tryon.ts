@@ -18,6 +18,8 @@ export async function shrink(file: Blob, max = 1600): Promise<{ blob: Blob; bitm
 
 type PoseFn = (img: ImageBitmap) => Landmark[][];
 let posePromise: Promise<PoseFn> | null = null;
+let poseReady = false;
+export const isPoseReady = () => poseReady;
 
 /** Loads MediaPipe Pose Landmarker (self-hosted wasm and model) the first time it's needed. */
 function pose(): Promise<PoseFn> {
@@ -28,6 +30,7 @@ function pose(): Promise<PoseFn> {
       baseOptions: { modelAssetPath: "/models/pose_landmarker_lite.task", delegate: "CPU" },
       runningMode: "IMAGE", numPoses: 2, minPoseDetectionConfidence: 0.5,
     });
+    poseReady = true;
     return (img: ImageBitmap) => lm.detect(img).landmarks as Landmark[][];
   })();
   posePromise.catch(() => { posePromise = null; }); // a failed load (bad connection) can be retried
@@ -39,8 +42,8 @@ function pose(): Promise<PoseFn> {
  * so the buyer's photo is checked at once. Skipped when the phone asks to save data.
  */
 export function warmPose() {
-  const c = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
-  if (c?.saveData) return;
+  const c = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+  if (c?.saveData || c?.effectiveType === "2g" || c?.effectiveType === "slow-2g") return;
   pose().catch(() => {});
 }
 
