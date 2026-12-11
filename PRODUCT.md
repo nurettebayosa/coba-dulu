@@ -25,7 +25,7 @@ Buyers arrive from an Instagram post or a WhatsApp chat on a phone, often outdoo
 
 ## Capabilities and Constraints
 - Clothsy API (required by the hackathon): server-side key only, JPEG/PNG up to 4 MB, `consent: true` with an adult's own photo, Clothsy's docs say most results arrive in under 30 s (ours is logged per run and shown only once measured), 12 starts a minute, 100 try-ons for the team. Results carry an invisible AI label; the UI says "AI-generated try-on" next to every result.
-- Built (7eda2f3): A4/F4 homography measuring with error bars and a paper mix-up check, tap tool with loupe and seam-point snapping, per-size fit comparison, in-browser photo check with pose overlay, Clothsy service (upload reuse, idempotency, retries, cache, limits, latency log), seller listings API, two-column laptop layout; 32 unit tests and a browser measuring test.
+- Built (7eda2f3): A4/F4 homography measuring with error bars and a paper mix-up check, tap tool with loupe and seam-point snapping, per-size fit comparison, in-browser photo check with pose overlay, Clothsy service (upload reuse, idempotency, retries, cache, limits, latency log), seller listings API, two-column laptop layout, garment-only crop for the try-on, Vercel Blob storage; 35 unit tests and a browser measuring test.
 - Interface language is English (hackathon rule); the name stays Indonesian.
 - No images of minors; consent from every person whose image is processed or shown.
 - Open: production storage for listings (Vercel Blob proposed, waiting for the user's OK); the Clothsy key (form sent 11 Dec, up to 96 h).

@@ -54,7 +54,8 @@ Environment variables for the server:
 | Name | What for |
 | --- | --- |
 | `CLOTHSY_API_KEY` | Clothsy AI API key. Without it the app runs and says try-on isn't switched on. |
-| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Optional Upstash Redis for listings, cache and limits. Without them an in-memory store is used. |
+| `BLOB_READ_WRITE_TOKEN` | Vercel Blob store (private) for listings, photos, cache and limits. Set by Vercel when a Blob store is connected. |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Optional Upstash Redis instead of Blob. With neither, an in-memory store is used (fine for local development). |
 
 ## Layout
 
