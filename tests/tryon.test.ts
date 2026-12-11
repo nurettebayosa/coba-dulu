@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { memoryKV } from "../server/kv.ts";
-import { startTryon, pollTryon, LIMITS, type Api, type Garment } from "../server/tryon.ts";
+import { startTryon, pollTryon, latencyStats, LIMITS, type Api, type Garment } from "../server/tryon.ts";
 import { ClothsyError, clothsy } from "../server/clothsy.ts";
 
 const jpeg = (n = 1) => new Uint8Array([0xff, 0xd8, 0xff, 0xe0, n, 2, 3]);
@@ -91,4 +91,18 @@ test("the client retries a 503 then succeeds, and never retries a 422", async ()
 test("polling someone else's id is refused", async () => {
   const kv = memoryKV(), { api } = fakeApi();
   assert.equal((await pollTryon("t_not_ours", { kv, api })).http, 404);
+});
+
+test("each finished try-on is timed once, and the median is reported", async () => {
+  const kv = memoryKV(), { api } = fakeApi();
+  let t = 0; const now = () => t;
+  for (const secs of [12, 20, 16]) {
+    const r = await startTryon(req({ photo: jpeg(secs) }), { kv, api, now });
+    t += secs * 1000;
+    await pollTryon(String(r.body.id), { kv, api, now });
+    await pollTryon(String(r.body.id), { kv, api, now }); // a second poll must not count twice
+  }
+  const s = await latencyStats(kv);
+  assert.equal(s.runs, 3);
+  assert.equal(s.medianSeconds, 16);
 });

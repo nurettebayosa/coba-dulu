@@ -80,6 +80,7 @@ export async function pollTryon(id: string, deps: { kv: KV; api: Api; now?: () =
     if (t.status === "success" && t.resultUrl) {
       const seconds = Math.round((now() - meta.at) / 100) / 10;
       await deps.kv.set(meta.cacheKey, { id, resultUrl: t.resultUrl, seconds }, IDS);
+      await recordLatency(deps.kv, id, seconds);
       return { http: 200, body: { status: "success", id, resultUrl: t.resultUrl, seconds } };
     }
     if (t.status === "failed") return { http: 200, body: { status: "failed", id, message: t.message || "That try-on didn't finish. Nothing was charged." } };
@@ -88,4 +89,19 @@ export async function pollTryon(id: string, deps: { kv: KV; api: Api; now?: () =
     const code = e instanceof ClothsyError ? e.code : "INTERNAL_ERROR";
     return fail(502, friendly(code), code);
   }
+}
+
+/** Keeps the last 50 measured try-on times (server side, from start to first poll that saw success). */
+export async function recordLatency(kv: KV, id: string, seconds: number) {
+  if (await kv.get(`lat:seen:${id}`)) return; // several polls can see the same success
+  await kv.set(`lat:seen:${id}`, 1, DAY);
+  const runs = (await kv.get<number[]>("lat:runs")) ?? [];
+  runs.push(seconds);
+  await kv.set("lat:runs", runs.slice(-50));
+}
+
+export async function latencyStats(kv: KV): Promise<{ runs: number; medianSeconds: number | null; p90Seconds: number | null }> {
+  const runs = ((await kv.get<number[]>("lat:runs")) ?? []).slice().sort((a, b) => a - b);
+  const at = (q: number) => runs.length ? runs[Math.min(runs.length - 1, Math.floor(q * runs.length))] : null;
+  return { runs: runs.length, medianSeconds: at(0.5), p90Seconds: at(0.9) };
 }

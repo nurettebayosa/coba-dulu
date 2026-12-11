@@ -2,7 +2,7 @@
 
 import { kv } from "./kv.ts";
 import { clothsy } from "./clothsy.ts";
-import { startTryon, pollTryon, type Garment } from "./tryon.ts";
+import { startTryon, pollTryon, latencyStats, type Garment } from "./tryon.ts";
 import { createPiece, getPiece, getPhoto } from "./pieces.ts";
 
 const json = (http: number, body: unknown, extra: Record<string, string> = {}) =>
@@ -74,7 +74,8 @@ export async function photoGet(req: Request) {
 
 export async function health() {
   const a = api();
-  if (!a) return json(200, { tryon: false });
-  try { const c = await a.credits(); return json(200, { tryon: true, creditsLeft: c.credits }); }
-  catch { return json(200, { tryon: true, creditsLeft: null }); }
+  const latency = await latencyStats(kv());
+  if (!a) return json(200, { tryon: false, latency });
+  try { const c = await a.credits(); return json(200, { tryon: true, creditsLeft: c.credits, latency }); }
+  catch { return json(200, { tryon: true, creditsLeft: null, latency }); }
 }

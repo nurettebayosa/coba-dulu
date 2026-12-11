@@ -15,7 +15,7 @@ export function homeView(main: HTMLElement) {
       <table class="sizes"><tbody>
         <tr><th scope="row">Measured from the photo</th><td class="word">A4 or F4 paper as the ruler</td></tr>
         <tr><th scope="row">Compared with your own</th><td class="word">chest, length, sleeves</td></tr>
-        <tr><th scope="row">Tried on you</th><td class="word">Clothsy AI, timed on screen</td></tr>
+        <tr><th scope="row">Tried on you</th><td class="word" id="h-lat">Clothsy AI, timed on screen</td></tr>
         <tr><th scope="row">Sent to the seller</th><td class="word">WhatsApp</td></tr>
       </tbody></table>
       <p class="how">No account needed. Your photo is only sent for the try-on you ask for. <a href="/privacy" data-link>How photos are used</a></p>
@@ -30,4 +30,9 @@ export function homeView(main: HTMLElement) {
       </a></li>`).join("")}</ul>
     </section>
   </div>`;
+  // Real numbers only: the median shows once there are enough measured try-ons to mean something.
+  fetch("/api/health").then(r => r.json()).then((h: { latency?: { runs: number; medianSeconds: number | null } }) => {
+    const l = h.latency;
+    if (l && l.runs >= 5 && l.medianSeconds) main.querySelector("#h-lat")!.textContent = `Clothsy AI, median ${l.medianSeconds.toFixed(0)} s over the last ${l.runs}`;
+  }).catch(() => {});
 }

@@ -68,8 +68,10 @@ export async function runTryon(photo: Blob, pieceId: string, onTick: (s: number)
     const body = await start.json().catch(() => ({}));
     if (!start.ok) return { status: "failed", message: body.message || "Try-on isn't available right now. Please try again." };
     if (body.status === "success") return { status: "success", id: body.id, resultUrl: body.resultUrl, seconds: (performance.now() - t0) / 1000 };
-    for (let i = 0; i < 72; i++) {
-      await new Promise(r => setTimeout(r, 2500));
+    // Clothsy asks for a poll every 2–3 s (and allows 30 a minute per try-on): 2 s keeps the wait
+    // after the image is ready to about a second on average. 90 polls is three minutes.
+    for (let i = 0; i < 90; i++) {
+      await new Promise(r => setTimeout(r, 2000));
       const r = await fetch(`/api/tryon/${encodeURIComponent(body.id)}`);
       const b = await r.json().catch(() => ({}));
       if (b.status === "success") return { status: "success", id: body.id, resultUrl: b.resultUrl, seconds: (performance.now() - t0) / 1000 };

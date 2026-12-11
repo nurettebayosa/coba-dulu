@@ -1,0 +1,81 @@
+# Coba Dulu
+
+**Try the one-of-a-kind piece on before you pay for it.**
+
+Second-hand clothes come in one size: the one in the photo. Coba Dulu ("try it first" in Indonesian) is a fitting room for a single preloved garment sold by a small seller on Instagram or WhatsApp. The buyer checks the piece's real measurements against a garment they already own and love, then sees the piece on their own photo with Clothsy AI's virtual try-on, and sends the result to the seller on WhatsApp.
+
+Built for HackTheFashion Global '26 with the Clothsy AI API.
+
+## What it does
+
+**Seller**
+
+1. Lays the piece flat with a sheet of A4 or F4 (Folio) paper beside it and takes one photo from above.
+2. Taps the paper's four corners, then both ends of each measurement (chest, shoulders, length, sleeve; waist, hips, inseam for bottoms).
+3. Gets real centimetres with an error bar, adds name, price and WhatsApp number, and gets one link for that one piece.
+
+**Buyer**
+
+1. Opens the link and sees the piece with its measured sizes.
+2. Measures a garment they already own the same way (or types the numbers). Coba Dulu compares each size and says, in words, where the piece is snugger, roomier, shorter or longer, and when a difference is too close to call.
+3. Picks a photo of themselves. A photo check runs in the browser (MediaPipe Pose; 88 to 170 ms per photo in desktop Chrome once the model has loaded) and draws what it found on the photo: more than one person, cut-off shoulders or hips, turned sideways, too dark. A try-on credit is only spent on a photo that passes.
+4. Confirms consent and gets the Clothsy try-on, labelled "AI-generated try-on" and timed from tap to finished image.
+5. Messages the seller on WhatsApp with the fit summary prefilled.
+
+## How it uses Clothsy AI
+
+- The key stays on the server (`server/clothsy.ts`). The browser talks only to our own `/api/tryon`.
+- Photos are uploaded once with `POST /images` (free), and the image id is reused for 23 hours, so the same buyer trying a second piece costs no second upload.
+- `POST /tryons` with an `Idempotency-Key` per tap: a retried request never starts or charges twice.
+- Polling every 2 s, as the docs advise for storefronts (2–3 s, at most 30 a minute per try-on).
+- Retries only on 429, 500, 502, 503 and network errors, with backoff and `Retry-After`. Branches on the error `code`, never the message, and shows our own wording for each code.
+- A cache keyed by a hash of the photo and the piece returns an earlier result for the same pair without a new credit.
+- Limits per visitor and per day protect the team's credits.
+- Every result is captioned "AI-generated try-on by Clothsy AI", matching the label Clothsy embeds in the file.
+
+## How measuring works
+
+The four corners of a sheet of known size give a homography (a projective transform) from photo pixels to millimetres on the table, solved with Gaussian elimination in `src/lib/measure.ts`. A photo taken at an angle still measures true. The tool reports an error bar from the paper's size in the photo, rejects a steep angle or a paper that is too small, and, on a near-overhead photo, notices when the sheet's shape fits F4 better than the A4 that was chosen.
+
+`e2e/measure_e2e.py` checks the whole tool through the real page: it draws an A4 sheet and four lines of known length on one plane seen at an angle, taps them like a seller would, and requires every result within 0.3 cm of the truth. Current result: chest 53.0 (truth 53.00), shoulders 44.0 (44.00), length 52.0 (52.00), sleeve 57.9 (57.87). Changing the paper to US Letter in the code makes it fail by 1.3 to 3.2 cm.
+
+## Run it
+
+```sh
+npm install
+npm run dev          # http://localhost:5173, API routes included
+npm test             # unit tests (Node 22+)
+npm run e2e          # with the dev server on port 5191: python e2e/a4_fixture.py && python e2e/measure_e2e.py
+```
+
+Environment variables for the server:
+
+| Name | What for |
+| --- | --- |
+| `CLOTHSY_API_KEY` | Clothsy AI API key. Without it the app runs and says try-on isn't switched on. |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Optional Upstash Redis for listings, cache and limits. Without them an in-memory store is used. |
+
+## Layout
+
+| Path | What |
+| --- | --- |
+| `src/lib/measure.ts` | Homography, corner ordering, paper sizes, error bars, photo checks |
+| `src/lib/fit.ts` | Per-size comparison and the verdict |
+| `src/lib/coach.ts` | Photo check rules over pose landmarks and light |
+| `src/ui/measureTool.ts` | Tap-to-measure canvas with loupe, drag to adjust, snap to a shared seam point |
+| `src/views/` | Home, piece (fit and try-on), sell, privacy |
+| `server/` | Clothsy client, try-on service (cache, limits, latency log), listings, routes |
+| `api/` | Vercel function entry points |
+| `tests/`, `e2e/` | Unit tests and the browser measuring test |
+
+## Privacy
+
+Photos are shrunk and re-saved in the browser before upload, which removes hidden camera data such as location. Coba Dulu keeps no buyer photos. Clothsy AI deletes uploaded photos within 35 days, and the try-on image link expires after 24 hours. The buyer's own garment sizes stay in their browser.
+
+## Credits
+
+Sample garment photos: Skylar Kang and Dhanjit Sharma on Pexels (Pexels License). Pose detection: MediaPipe Tasks Vision (Apache-2.0). Fonts: Encode Sans and Geist Mono (SIL Open Font License).
+
+## Licence
+
+MIT
