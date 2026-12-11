@@ -1,5 +1,6 @@
 // HTTP handlers (Web Request/Response), shared by the Vercel functions in /api and the dev server.
 
+import { createHash } from "node:crypto";
 import { kvAsync } from "./kv.ts";
 import { clothsy } from "./clothsy.ts";
 import { startTryon, pollTryon, latencyStats, type Garment } from "./tryon.ts";
@@ -52,7 +53,7 @@ export async function tryonPoll(req: Request) {
 export async function piecesCreate(req: Request) {
   const store = await kvAsync();
   const day = new Date().toISOString().slice(0, 10);
-  if ((await store.incr(`lim:piece:${day}:${visitor(req)}`, 86_400)) > 12) return json(429, { message: "That's a lot of listings for one day. Try again tomorrow." });
+  if ((await store.incr(`lim:piece:${day}:${createHash("sha256").update(visitor(req)).digest("hex").slice(0, 32)}`, 86_400)) > 12) return json(429, { message: "That's a lot of listings for one day. Try again tomorrow." });
   let form: FormData;
   try { form = await req.formData(); } catch { return json(400, { message: "Send the listing as a form." }); }
   const file = form.get("photo");
