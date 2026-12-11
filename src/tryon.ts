@@ -34,7 +34,7 @@ function pose(): Promise<PoseFn> {
 }
 
 /** Runs the photo coach on a photo. Falls back to size and light checks if the model can't load. */
-export async function checkPhoto(bitmap: ImageBitmap, kind: Kind): Promise<{ issues: Issue[]; modelRan: boolean; ms: number }> {
+export async function checkPhoto(bitmap: ImageBitmap, kind: Kind): Promise<{ issues: Issue[]; modelRan: boolean; ms: number; poses: Landmark[][] }> {
   const t0 = performance.now();
   const small = document.createElement("canvas");
   const s = Math.min(1, 256 / Math.max(bitmap.width, bitmap.height));
@@ -46,7 +46,7 @@ export async function checkPhoto(bitmap: ImageBitmap, kind: Kind): Promise<{ iss
   try { poses = (await pose())(bitmap); } catch { poses = null; }
   const issues = coach({ width: bitmap.width, height: bitmap.height, luma, poses: poses ?? [[]] }, kind)
     .filter(i => poses !== null || !["nobody", "framing"].includes(i.id));
-  return { issues, modelRan: poses !== null, ms: Math.round(performance.now() - t0) };
+  return { issues, modelRan: poses !== null, ms: Math.round(performance.now() - t0), poses: poses ?? [] };
 }
 
 export type TryonState =
@@ -79,4 +79,24 @@ export async function runTryon(photo: Blob, pieceId: string, onTick: (s: number)
   } finally {
     clearInterval(tick);
   }
+}
+
+/**
+ * An SVG laid over the photo showing what the check found: a frame around each person,
+ * and the shoulder and hip line the try-on needs. Coordinates are the model's 0..1 space.
+ */
+export function poseOverlay(poses: Landmark[][], aspect: number, bad: boolean): string {
+  const seen = (p: Landmark | undefined) => !!p && (p.visibility ?? 1) > 0.5 && p.x > -0.05 && p.x < 1.05 && p.y > -0.05 && p.y < 1.05;
+  const W = 1000, H = Math.round(1000 / aspect);
+  const parts = poses.map(lm => {
+    const pts = lm.filter(seen);
+    if (!pts.length) return "";
+    const pad = 0.03;
+    const x0 = Math.max(0, Math.min(...pts.map(p => p.x)) - pad), x1 = Math.min(1, Math.max(...pts.map(p => p.x)) + pad);
+    const y0 = Math.max(0, Math.min(...pts.map(p => p.y)) - pad), y1 = Math.min(1, Math.max(...pts.map(p => p.y)) + pad);
+    const line = (a: number, b: number) => seen(lm[a]) && seen(lm[b]) ? `<line x1="${lm[a].x * W}" y1="${lm[a].y * H}" x2="${lm[b].x * W}" y2="${lm[b].y * H}" />` : "";
+    const dots = [11, 12, 23, 24].filter(i => seen(lm[i])).map(i => `<circle cx="${lm[i].x * W}" cy="${lm[i].y * H}" r="24" />`).join("");
+    return `<rect x="${x0 * W}" y="${y0 * H}" width="${(x1 - x0) * W}" height="${(y1 - y0) * H}" rx="6" />${line(11, 12)}${line(23, 24)}${line(11, 23)}${line(12, 24)}${dots}`;
+  }).join("");
+  return `<svg class="pose ${bad ? "bad" : "ok"}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${parts}</svg>`;
 }

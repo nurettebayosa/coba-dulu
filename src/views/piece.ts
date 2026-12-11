@@ -1,7 +1,7 @@
 import { compareFit, DIMS, HOW, type Dim, type FitResult, type Sizes } from "../lib/fit.ts";
 import { formatPrice, loadPiece, mySizes, saveMySizes, type Piece } from "../pieces.ts";
 import { measureTool } from "../ui/measureTool.ts";
-import { checkPhoto, runTryon, shrink } from "../tryon.ts";
+import { checkPhoto, runTryon, shrink, poseOverlay } from "../tryon.ts";
 import { esc, toast } from "../util.ts";
 
 const LABEL: Record<Dim, string> = { chest: "Chest", waist: "Waist", hip: "Hips", shoulder: "Shoulders", sleeve: "Sleeve", length: "Length", inseam: "Inseam" };
@@ -122,11 +122,11 @@ export async function pieceView(main: HTMLElement, id: string) {
     coachEl.innerHTML = `<p class="how">Checking your photo on this phone…</p>`;
     let shrunk: Awaited<ReturnType<typeof shrink>>;
     try { shrunk = await shrink(f); } catch { coachEl.innerHTML = `<ul class="issues"><li class="stop">This file isn't a photo we can read. Use a JPEG or PNG.</li></ul>`; return; }
-    const { issues, modelRan, ms } = await checkPhoto(shrunk.bitmap, piece.kind);
+    const { issues, modelRan, ms, poses } = await checkPhoto(shrunk.bitmap, piece.kind);
     const stops = issues.filter(i => i.level === "stop");
     const preview = URL.createObjectURL(shrunk.blob);
     coachEl.innerHTML = `
-      <div class="pair section-gap"><img src="${preview}" alt="Your photo" /><img src="${esc(piece.photo)}" alt="${esc(piece.title)}" /></div>
+      <div class="pair section-gap"><div class="me" style="aspect-ratio:${shrunk.bitmap.width} / ${shrunk.bitmap.height}"><img src="${preview}" alt="Your photo, with each person the check found outlined" />${poseOverlay(poses, shrunk.bitmap.width / shrunk.bitmap.height, stops.length > 0)}</div><img src="${esc(piece.photo)}" alt="${esc(piece.title)}" /></div>
       <ul class="issues">
         ${issues.length ? issues.map(i => `<li class="${i.level}">${esc(i.text)}</li>`).join("") : `<li class="ok">Good photo: one person, facing the camera, in frame and well lit.</li>`}
       </ul>
