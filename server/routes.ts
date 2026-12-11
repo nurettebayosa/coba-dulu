@@ -1,6 +1,6 @@
 // HTTP handlers (Web Request/Response), shared by the Vercel functions in /api and the dev server.
 
-import { kv } from "./kv.ts";
+import { kvAsync } from "./kv.ts";
 import { clothsy } from "./clothsy.ts";
 import { startTryon, pollTryon, latencyStats, type Garment } from "./tryon.ts";
 import { createPiece, getPiece, getPhoto } from "./pieces.ts";
@@ -16,18 +16,19 @@ function api(): ReturnType<typeof clothsy> | null {
 }
 
 export async function tryonStart(req: Request) {
+  const store = await kvAsync();
   const a = api();
   if (!a) return json(503, { status: "failed", message: "Try-on isn't switched on yet." });
   let form: FormData;
   try { form = await req.formData(); } catch { return json(400, { status: "failed", message: "Send the photo as a form." }); }
   const file = form.get("photo");
   if (!(file instanceof Blob)) return json(400, { status: "failed", message: "Choose a photo first." });
-  const piece = await getPiece(String(form.get("pieceId") || ""), kv());
+  const piece = await getPiece(String(form.get("pieceId") || ""), store);
   const origin = new URL(req.url).origin;
   const garment: Garment | null = piece && {
     id: piece.id, title: piece.title,
     bytes: async () => {
-      if (piece.photo.startsWith("/api/photo/")) { const p = await getPhoto(piece.id, kv()); if (!p) throw new Error("photo gone"); return { data: p.data, type: p.type }; }
+      if (piece.photo.startsWith("/api/photo/")) { const p = await getPhoto(piece.id, store); if (!p) throw new Error("photo gone"); return { data: p.data, type: p.type }; }
       const r = await fetch(new URL(piece.photo, origin)); if (!r.ok) throw new Error("garment photo unavailable");
       return { data: new Uint8Array(await r.arrayBuffer()), type: r.headers.get("content-type") || "image/jpeg" };
     },
@@ -35,46 +36,51 @@ export async function tryonStart(req: Request) {
   const out = await startTryon({
     photo: new Uint8Array(await file.arrayBuffer()), garment, requestId: String(form.get("requestId") || ""),
     consent: form.get("consent") === "true", visitor: visitor(req),
-  }, { kv: kv(), api: a });
+  }, { kv: store, api: a });
   return json(out.http, out.body);
 }
 
 export async function tryonPoll(req: Request) {
+  const store = await kvAsync();
   const a = api();
   if (!a) return json(503, { status: "failed", message: "Try-on isn't switched on yet." });
   const id = decodeURIComponent(new URL(req.url).pathname.split("/").pop() || "");
-  const out = await pollTryon(id, { kv: kv(), api: a });
+  const out = await pollTryon(id, { kv: store, api: a });
   return json(out.http, out.body);
 }
 
 export async function piecesCreate(req: Request) {
+  const store = await kvAsync();
   const day = new Date().toISOString().slice(0, 10);
-  if ((await kv().incr(`lim:piece:${day}:${visitor(req)}`, 86_400)) > 12) return json(429, { message: "That's a lot of listings for one day. Try again tomorrow." });
+  if ((await store.incr(`lim:piece:${day}:${visitor(req)}`, 86_400)) > 12) return json(429, { message: "That's a lot of listings for one day. Try again tomorrow." });
   let form: FormData;
   try { form = await req.formData(); } catch { return json(400, { message: "Send the listing as a form." }); }
   const file = form.get("photo");
   if (!(file instanceof Blob)) return json(400, { message: "Choose a photo of the piece." });
   let raw: unknown; try { raw = JSON.parse(String(form.get("piece") || "{}")); } catch { return json(400, { message: "The listing couldn't be read." }); }
-  const out = await createPiece(raw, new Uint8Array(await file.arrayBuffer()), kv());
+  const out = await createPiece(raw, new Uint8Array(await file.arrayBuffer()), store);
   return json(out.http, out.body);
 }
 
 export async function piecesGet(req: Request) {
+  const store = await kvAsync();
   const id = decodeURIComponent(new URL(req.url).pathname.split("/").pop() || "");
-  const p = await getPiece(id, kv());
+  const p = await getPiece(id, store);
   return p ? json(200, p, { "cache-control": "public, max-age=60" }) : json(404, { message: "Not found" });
 }
 
 export async function photoGet(req: Request) {
+  const store = await kvAsync();
   const id = decodeURIComponent(new URL(req.url).pathname.split("/").pop() || "");
-  const p = await getPhoto(id, kv());
+  const p = await getPhoto(id, store);
   if (!p) return new Response("Not found", { status: 404 });
   return new Response(p.data as Uint8Array<ArrayBuffer>, { headers: { "content-type": p.type, "cache-control": "public, max-age=31536000, immutable" } });
 }
 
 export async function health() {
+  const store = await kvAsync();
   const a = api();
-  const latency = await latencyStats(kv());
+  const latency = await latencyStats(store);
   if (!a) return json(200, { tryon: false, latency });
   try { const c = await a.credits(); return json(200, { tryon: true, creditsLeft: c.credits, latency }); }
   catch { return json(200, { tryon: true, creditsLeft: null, latency }); }

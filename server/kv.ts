@@ -36,10 +36,13 @@ export function upstashKV(url: string, token: string, f: typeof fetch = fetch): 
 }
 
 let shared: KV | null = null;
-export function kv(): KV {
+/** Upstash if configured, else the project's Vercel Blob store, else memory (local development). */
+export async function kvAsync(): Promise<KV> {
   if (shared) return shared;
   const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
   const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
-  shared = url && token ? upstashKV(url, token) : memoryKV();
+  if (url && token) shared = upstashKV(url, token);
+  else if (process.env.BLOB_READ_WRITE_TOKEN) shared = (await import("./blobkv.ts")).blobKV();
+  else shared = memoryKV();
   return shared;
 }

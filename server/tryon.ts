@@ -46,23 +46,37 @@ export async function startTryon(
   if (again) return { http: 202, body: { status: "pending", id: again } };
 
   const day = new Date(now()).toISOString().slice(0, 10);
-  const mine = await deps.kv.incr(`lim:v:${day}:${sha(input.visitor)}`, DAY);
-  if (mine > LIMITS.perVisitorPerDay) return fail(429, `You've used today's ${LIMITS.perVisitorPerDay} free try-ons. Come back tomorrow.`, "VISITOR_LIMIT");
-  const all = await deps.kv.incr(`lim:all:${day}`, DAY);
-  if (all > LIMITS.perDay) return fail(429, "Today's free try-ons are used up. Come back tomorrow.", "DAILY_LIMIT");
+  // Uploading is free, so the photo and garment go up while the daily limits are counted:
+  // storage round trips don't add to the buyer's wait.
+  const limits = (async () => {
+    const mine = await deps.kv.incr(`lim:v:${day}:${sha(input.visitor)}`, DAY);
+    if (mine > LIMITS.perVisitorPerDay) return fail(429, `You've used today's ${LIMITS.perVisitorPerDay} free try-ons. Come back tomorrow.`, "VISITOR_LIMIT");
+    const all = await deps.kv.incr(`lim:all:${day}`, DAY);
+    if (all > LIMITS.perDay) return fail(429, "Today's free try-ons are used up. Come back tomorrow.", "DAILY_LIMIT");
+    return null;
+  })();
+  const garment = input.garment;
+  const uploads = (async () => {
+    const person = (async () => {
+      let id = await deps.kv.get<string>(`p:${photoHash}`);
+      if (!id) { id = (await deps.api.upload(input.photo, type)).id; await deps.kv.set(`p:${photoHash}`, id, IDS); }
+      return id;
+    })();
+    const cloth = (async () => {
+      let id = await deps.kv.get<string>(`g:${garment.id}`);
+      if (!id) { const g = await garment.bytes(); id = (await deps.api.upload(g.data, g.type)).id; await deps.kv.set(`g:${garment.id}`, id, IDS); }
+      return id;
+    })();
+    return Promise.all([person, cloth]);
+  })();
+  uploads.catch(() => {}); // handled below, after the limits
 
   try {
-    let personId = await deps.kv.get<string>(`p:${photoHash}`);
-    if (!personId) { personId = (await deps.api.upload(input.photo, type)).id; await deps.kv.set(`p:${photoHash}`, personId, IDS); }
-    let garmentId = await deps.kv.get<string>(`g:${input.garment.id}`);
-    if (!garmentId) {
-      const g = await input.garment.bytes();
-      garmentId = (await deps.api.upload(g.data, g.type)).id;
-      await deps.kv.set(`g:${input.garment.id}`, garmentId, IDS);
-    }
+    const over = await limits;
+    if (over) return over;
+    const [personId, garmentId] = await uploads;
     const t = await deps.api.start({ personImageId: personId, garmentImageId: garmentId, title: input.garment.title, idempotencyKey: input.requestId });
-    await deps.kv.set(`t:${t.id}`, { cacheKey, at: now() }, DAY);
-    await deps.kv.set(`q:${input.requestId}`, t.id, DAY);
+    await Promise.all([deps.kv.set(`t:${t.id}`, { cacheKey, at: now() }, DAY), deps.kv.set(`q:${input.requestId}`, t.id, DAY)]);
     return { http: 202, body: { status: "pending", id: t.id } };
   } catch (e) {
     const code = e instanceof ClothsyError ? e.code : "INTERNAL_ERROR";
