@@ -17,12 +17,12 @@ export function sellView(main: HTMLElement) {
   <div class="stack">
     <section class="ply torn" aria-labelledby="s-title">
       <h1 id="s-title">List a piece</h1>
-      <p class="lede">Lay the piece flat with a sheet of A4 paper beside it, take one photo from straight above, and tap to measure. Buyers get a link to check the fit and try it on.</p>
+      <p class="lede">Lay the piece flat with a sheet of A4 or F4 paper beside it, take one photo from straight above, and tap to measure. Buyers get a link to check the fit and try it on.</p>
       <div class="field section-gap"><span class="legend" id="k-l">What is it?</span>
         <div class="seg" role="group" aria-labelledby="k-l">${KINDS.map(([k, l]) => `<button type="button" data-kind="${k}" aria-pressed="${k === kind}">${l}</button>`).join("")}</div></div>
       <div class="actions"><label class="btn" for="s-photo">Choose the photo</label><input class="sr" id="s-photo" type="file" accept="image/*" /></div>
       <div id="s-tool"></div>
-      <p class="how"><button class="linkish" type="button" id="s-typed">No A4 paper? Type the measurements instead</button></p>
+      <p class="how"><button class="linkish" type="button" id="s-typed">No paper? Type the measurements instead</button></p>
       <div id="s-typed-form"></div>
     </section>
     <section class="ply pink under" aria-labelledby="d-title">
@@ -55,6 +55,7 @@ export function sellView(main: HTMLElement) {
   let img: HTMLImageElement | null = null;
   // How the sizes were taken. Only "a4" lets the listing say it was measured against paper.
   let mode: "a4" | "typed" = "a4";
+  let paperUsed: "a4" | "f4" = "a4";
   const toggle = main.querySelector<HTMLButtonElement>("#s-typed")!;
   function startTool() {
     if (mode === "typed") {
@@ -62,7 +63,7 @@ export function sellView(main: HTMLElement) {
       return;
     }
     if (!img) return;
-    measureTool({ host: tool, image: img, kind, onChange: (s, ready) => { sizes = s; measured = ready; } });
+    measureTool({ host: tool, image: img, kind, onChange: (s, ready, paper) => { sizes = s; measured = ready; paperUsed = paper; } });
   }
   main.querySelector<HTMLInputElement>("#s-photo")!.addEventListener("change", async e => {
     const f = (e.target as HTMLInputElement).files?.[0]; if (!f) return;
@@ -82,7 +83,7 @@ export function sellView(main: HTMLElement) {
   });
   toggle.addEventListener("click", () => {
     mode = mode === "a4" ? "typed" : "a4"; sizes = {}; measured = false;
-    toggle.textContent = mode === "typed" ? "Measure on the photo with A4 paper instead" : "No A4 paper? Type the measurements instead";
+    toggle.textContent = mode === "typed" ? "Measure on the photo with paper instead" : "No paper? Type the measurements instead";
     startTool(); typedForm();
   });
 
@@ -106,7 +107,7 @@ export function sellView(main: HTMLElement) {
     body.append("photo", photo!, "piece.jpg");
     body.append("piece", JSON.stringify({
       title: v("#f-title"), kind, price, stretch: main.querySelector<HTMLInputElement>("#f-stretch")!.checked,
-      condition: v("#f-cond"), sizes, measuredWith: mode,
+      condition: v("#f-cond"), sizes, measuredWith: mode === "typed" ? "typed" : paperUsed,
       seller: { name: v("#f-name"), wa: v("#f-wa") || undefined },
     }));
     const r = await fetch("/api/pieces", { method: "POST", body });

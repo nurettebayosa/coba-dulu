@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "test": "node --experimental-strip-types --test tests/*.test.ts"
+    "test": "node --experimental-strip-types --test tests/*.test.ts",
+    "e2e": "python e2e/a4_fixture.py && python e2e/measure_e2e.py"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

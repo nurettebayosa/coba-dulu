@@ -10,7 +10,7 @@ export type Piece = {
   condition: string;
   photo: string; // HTTPS URL (or site path for the built-in samples)
   sizes: Sizes;
-  measuredWith: "a4" | "typed";
+  measuredWith: "a4" | "f4" | "typed";
   seller: { name: string; wa?: string };
   sample?: boolean;
   credit?: string;

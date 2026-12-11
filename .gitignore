@@ -3,3 +3,6 @@ dist
 .vercel
 .env*
 notes/
+e2e/a4_fixture.jpg
+e2e/a4_fixture.json
+__pycache__/

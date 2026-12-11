@@ -29,7 +29,7 @@ export async function pieceView(main: HTMLElement, id: string) {
       <table class="sizes"><caption class="sr">Measurements of this piece, laid flat</caption><tbody>
         ${dims.map(d => piece.sizes[d] ? `<tr><th scope="row">${LABEL[d]}</th><td>${piece.sizes[d]!.cm.toFixed(1)}${piece.sizes[d]!.err ? `<span class="pm">±${piece.sizes[d]!.err}</span>` : ""} cm</td></tr>` : "").join("")}
       </tbody></table>
-      <p class="how">${piece.measuredWith === "a4" ? "Measured flat from the seller's photo, against a sheet of A4 paper." : "Measured flat by the seller and typed in."}${piece.sample ? ` This is a sample listing. ${piece.credit ? esc(piece.credit) + "." : ""}` : ""}</p>
+      <p class="how">${piece.measuredWith === "typed" ? "Measured flat by the seller and typed in." : `Measured flat from the seller's photo, against a sheet of ${piece.measuredWith === "f4" ? "F4" : "A4"} paper.`}${piece.sample ? ` This is a sample listing. ${piece.credit ? esc(piece.credit) + "." : ""}` : ""}</p>
       <div class="actions two"><a class="btn" href="#fit">Check the fit</a><a class="btn ghost" href="#try">Try it on</a></div>
     </section>
 
@@ -97,7 +97,7 @@ export async function pieceView(main: HTMLElement, id: string) {
     });
   };
   const photoForm = () => {
-    mine.innerHTML = `<p class="how">Put a sheet of A4 paper on the same flat surface as your garment and take the photo from straight above, with both fully in the picture.</p>
+    mine.innerHTML = `<p class="how">Put a sheet of A4 or F4 paper on the same flat surface as your garment and take the photo from straight above, with both fully in the picture.</p>
       <div class="actions"><label class="btn ghost" for="mine-photo">Choose the photo</label><input class="sr" id="mine-photo" type="file" accept="image/*" /></div><div id="mine-tool"></div>`;
     mine.querySelector<HTMLInputElement>("#mine-photo")!.addEventListener("change", async e => {
       const f = (e.target as HTMLInputElement).files?.[0]; if (!f) return;

@@ -36,7 +36,7 @@ export function cleanPiece(raw: unknown): { ok: true; piece: Omit<Piece, "id" | 
     ok: true,
     piece: {
       title, kind, price, sizes, stretch: r.stretch === true, condition: str(r.condition, 200),
-      measuredWith: r.measuredWith === "a4" ? "a4" : "typed",
+      measuredWith: r.measuredWith === "a4" || r.measuredWith === "f4" ? r.measuredWith : "typed",
       seller: { name, ...(wa.length >= 8 && wa.length <= 15 ? { wa } : {}) },
     },
   };

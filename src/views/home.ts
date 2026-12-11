@@ -10,7 +10,7 @@ export function homeView(main: HTMLElement) {
     <section class="ply pink under" aria-labelledby="h-how">
       <h2 id="h-how">On every listing</h2>
       <table class="sizes"><tbody>
-        <tr><th scope="row">Measured from the photo</th><td class="word">A4 paper as the ruler</td></tr>
+        <tr><th scope="row">Measured from the photo</th><td class="word">A4 or F4 paper as the ruler</td></tr>
         <tr><th scope="row">Compared with your own</th><td class="word">chest, length, sleeves</td></tr>
         <tr><th scope="row">Tried on you</th><td class="word">Clothsy AI, about 30 s</td></tr>
         <tr><th scope="row">Sent to the seller</th><td class="word">WhatsApp</td></tr>

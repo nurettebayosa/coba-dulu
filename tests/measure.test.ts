@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { apply, homography, measureCm, orderCorners, rulerFromA4, checkRuler, errorCm, type Pt, type Mat3 } from "../src/lib/measure.ts";
+import { apply, homography, measureCm, orderCorners, rulerFromA4, rulerFromPaper, checkRuler, errorCm, type Pt, type Mat3 } from "../src/lib/measure.ts";
 
 // A pretend camera: table millimetres -> photo pixels, with real perspective (the phone is tilted).
 const table = [{ x: 0, y: 0 }, { x: 1000, y: 0 }, { x: 1000, y: 800 }, { x: 0, y: 800 }];
@@ -58,4 +58,15 @@ test("error bar is small on a good photo and grows on a small one", () => {
   const s = 0.25, small = portrait.map(p => ({ x: p.x * s, y: p.y * s }));
   const worse = errorCm(rulerFromA4(small), shoot({ x: 40, y: 300 }), shoot({ x: 560, y: 300 }));
   assert.ok(worse > good, `${worse} vs ${good}`);
+});
+
+test("F4 paper measures true when chosen, and an overhead F4 sheet chosen as A4 is flagged", () => {
+  // An F4 sheet photographed straight overhead at 2 px/mm.
+  const f4 = [{ x: 100, y: 100 }, { x: 530, y: 100 }, { x: 530, y: 760 }, { x: 100, y: 760 }];
+  const r = rulerFromPaper(f4, "f4");
+  assert.ok(Math.abs(measureCm(r, { x: 600, y: 100 }, { x: 600, y: 1100 }) - 50) < 0.05);
+  assert.equal(r.looksLike, undefined);
+  assert.equal(rulerFromPaper(f4, "a4").looksLike, "f4");
+  // A true A4 overhead is not flagged.
+  assert.equal(rulerFromPaper([{ x: 0, y: 0 }, { x: 420, y: 0 }, { x: 420, y: 594 }, { x: 0, y: 594 }], "a4").looksLike, undefined);
 });

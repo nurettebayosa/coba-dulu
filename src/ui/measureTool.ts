@@ -1,13 +1,14 @@
-// Tap-to-measure on a photo of a garment lying flat beside a sheet of A4 paper.
+// Tap-to-measure on a photo of a garment lying flat beside a sheet of A4 or F4 paper.
 // Step 1: tap the paper's four corners. Then two taps per measurement. Any point can be dragged
 // to adjust it; a loupe above the finger shows exactly where the point lands.
 
-import { rulerFromA4, measureCm, errorCm, checkRuler, type Pt, type Ruler } from "../lib/measure.ts";
+import { rulerFromPaper, measureCm, errorCm, checkRuler, PAPERS, type Paper, type Pt, type Ruler } from "../lib/measure.ts";
 import { DIMS, HOW, type Dim, type Kind, type Sizes } from "../lib/fit.ts";
 
 const LABEL: Record<Dim, string> = { chest: "Chest", waist: "Waist", hip: "Hips", shoulder: "Shoulders", sleeve: "Sleeve", length: "Length", inseam: "Inseam" };
 
-type Opts = { host: HTMLElement; image: HTMLImageElement; kind: Kind; onChange?: (sizes: Sizes, ready: boolean) => void };
+type Opts = { host: HTMLElement; image: HTMLImageElement; kind: Kind; onChange?: (sizes: Sizes, ready: boolean, paper: Paper) => void };
+const PAPER_KEY = "cobadulu.paper";
 
 export function measureTool({ host, image, kind, onChange }: Opts) {
   const dims = DIMS[kind];
@@ -15,8 +16,11 @@ export function measureTool({ host, image, kind, onChange }: Opts) {
   const lines: Partial<Record<Dim, Pt[]>> = {};
   let ruler: Ruler | null = null;
   let problems: string[] = [];
+  let paperKind: Paper = localStorage.getItem(PAPER_KEY) === "f4" ? "f4" : "a4";
 
   host.innerHTML = `
+    <div class="field section-gap"><span class="legend" id="mt-paper-l">Your paper</span>
+      <div class="seg two" role="group" aria-labelledby="mt-paper-l">${(Object.keys(PAPERS) as Paper[]).map(p => `<button type="button" data-paper="${p}" aria-pressed="${p === paperKind}">${PAPERS[p].name}</button>`).join("")}</div></div>
     <div class="tool"><canvas aria-label="Photo of the garment. Tap to place measuring points."></canvas><div class="loupe"><canvas width="224" height="224"></canvas></div></div>
     <p class="how" id="mt-say" aria-live="polite"></p>
     <ol class="steps" id="mt-steps"></ol>
@@ -30,6 +34,11 @@ export function measureTool({ host, image, kind, onChange }: Opts) {
   const W = image.naturalWidth, H = image.naturalHeight;
   cv.width = Math.min(W, 1600); cv.height = Math.round(cv.width * H / W);
   const k = cv.width / W; // canvas px per image px
+  host.querySelectorAll<HTMLButtonElement>("[data-paper]").forEach(b => b.addEventListener("click", () => {
+    paperKind = b.dataset.paper as Paper; localStorage.setItem(PAPER_KEY, paperKind);
+    host.querySelectorAll("[data-paper]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    render();
+  }));
 
   const current = (): { what: "paper" } | { what: "dim"; dim: Dim } | { what: "done" } => {
     if (paper.length < 4) return { what: "paper" };
@@ -50,7 +59,7 @@ export function measureTool({ host, image, kind, onChange }: Opts) {
   function rebuildRuler() {
     ruler = null; problems = [];
     if (paper.length === 4) {
-      try { ruler = rulerFromA4(paper); problems = checkRuler(ruler, Math.max(W, H)).problems; }
+      try { ruler = rulerFromPaper(paper, paperKind); problems = checkRuler(ruler, Math.max(W, H)).problems; }
       catch (e) { problems = [(e as Error).message.replace(/^./, c => c.toUpperCase()) + ". Drag the corners onto the paper."]; }
     }
   }
@@ -68,6 +77,7 @@ export function measureTool({ host, image, kind, onChange }: Opts) {
     }
     for (const p of paper) dot(p, "#f3e39a", r);
     const s = sizes();
+    const pending: { t: string; a: Pt; b: Pt }[] = [];
     for (const d of dims) {
       const l = lines[d]; if (!l?.length) continue;
       ctx.strokeStyle = "#2b3990";
@@ -76,17 +86,34 @@ export function measureTool({ host, image, kind, onChange }: Opts) {
         ctx.lineWidth = lw * 3; ctx.strokeStyle = "rgba(251,250,245,.9)"; ctx.stroke();
         ctx.lineWidth = lw * 1.5; ctx.strokeStyle = "#2b3990"; ctx.stroke(); ctx.lineWidth = lw;
         const m = s[d];
-        if (m) label(`${m.cm.toFixed(1)} cm`, (l[0].x + l[1].x) / 2 * k, (l[0].y + l[1].y) / 2 * k);
+        if (m) pending.push({ t: `${m.cm.toFixed(1)} cm`, a: l[0], b: l[1] });
       }
       for (const p of l) dot(p, "#2b3990", r);
     }
+    // Labels last, on top. Each slides along its own line until it clears the ones already placed.
+    const placed: { x0: number; y0: number; x1: number; y1: number }[] = [];
+    for (const q of pending) {
+      const box = (f: number) => {
+        const x = (q.a.x + (q.b.x - q.a.x) * f) * k, y = (q.a.y + (q.b.y - q.a.y) * f) * k;
+        const { w, h, pad } = labelSize(q.t);
+        return { x, y, r: { x0: x - w / 2, y0: y - h - pad, x1: x + w / 2, y1: y - pad } };
+      };
+      const gap = cv.width / 80;
+      const clear = (r: { x0: number; y0: number; x1: number; y1: number }) => placed.every(o => r.x1 + gap < o.x0 || r.x0 > o.x1 + gap || r.y1 + gap < o.y0 || r.y0 > o.y1 + gap);
+      const pick = [0.5, 0.35, 0.65, 0.25, 0.75, 0.15, 0.85].map(box).find(c => clear(c.r)) ?? box(0.5);
+      placed.push(pick.r); label(q.t, pick.x, pick.y);
+    }
+  }
+  function labelSize(t: string) {
+    const pad = cv.width / 120;
+    return { pad, w: ctx.measureText(t).width + pad * 2, h: cv.width / 22 };
   }
   function dot(p: Pt, c: string, r: number) {
     ctx.beginPath(); ctx.arc(p.x * k, p.y * k, r, 0, Math.PI * 2); ctx.fillStyle = "rgba(251,250,245,.95)"; ctx.fill();
     ctx.beginPath(); ctx.arc(p.x * k, p.y * k, r * 0.55, 0, Math.PI * 2); ctx.fillStyle = c; ctx.fill();
   }
   function label(t: string, x: number, y: number) {
-    const pad = cv.width / 120, w = ctx.measureText(t).width + pad * 2, h = cv.width / 22;
+    const { pad, w, h } = labelSize(t);
     ctx.fillStyle = "#2b3990"; ctx.fillRect(x - w / 2, y - h - pad, w, h);
     ctx.fillStyle = "#fbfaf5"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(t, x, y - h / 2 - pad);
   }
@@ -95,16 +122,17 @@ export function measureTool({ host, image, kind, onChange }: Opts) {
     rebuildRuler(); draw();
     const c = current(), s = sizes();
     say.textContent = problems.length ? problems.join(" ")
-      : c.what === "paper" ? `Tap the ${["first", "second", "third", "fourth"][paper.length]} corner of the A4 paper.`
+      : ruler?.looksLike ? `This sheet looks like ${PAPERS[ruler.looksLike].name} paper. If it is, choose it above so the sizes come out right.`
+      : c.what === "paper" ? `Tap the ${["first", "second", "third", "fourth"][paper.length]} corner of the paper.`
       : c.what === "dim" ? `${LABEL[c.dim]}: ${HOW[c.dim].toLowerCase()}. Tap ${(lines[c.dim]?.length ?? 0) ? "the other end" : "one end"}.`
       : "All measured. Drag any point to adjust it.";
-    const items = [`<li class="${paper.length === 4 ? "done" : ""}" ${c.what === "paper" ? 'aria-current="step"' : ""}><span class="label">A4 paper corners</span><span class="val">${paper.length}/4</span></li>`];
+    const items = [`<li class="${paper.length === 4 ? "done" : ""}" ${c.what === "paper" ? 'aria-current="step"' : ""}><span class="label">${PAPERS[paperKind].name} paper corners</span><span class="val">${paper.length}/4</span></li>`];
     for (const d of dims) {
       const m = s[d], on = c.what === "dim" && c.dim === d;
       items.push(`<li class="${m ? "done" : ""}" ${on ? 'aria-current="step"' : ""}><span class="label">${LABEL[d]}</span><span class="val">${m ? `${m.cm.toFixed(1)} <span class="pm">±${m.err}</span> cm` : "–"}</span></li>`);
     }
     stepsEl.innerHTML = items.join("");
-    onChange?.(s, c.what === "done" && problems.length === 0);
+    onChange?.(s, c.what === "done" && problems.length === 0, paperKind);
   }
 
   // ---- pointer handling: place on release, drag existing points, loupe while touching ----
@@ -129,14 +157,20 @@ export function measureTool({ host, image, kind, onChange }: Opts) {
     lctx.strokeStyle = "#2b3990"; lctx.lineWidth = 2;
     lctx.beginPath(); lctx.moveTo(112, 92); lctx.lineTo(112, 132); lctx.moveTo(92, 112); lctx.lineTo(132, 112); lctx.stroke();
   }
+  // A tap on an existing point (no drag) places a new point snapped to it: the sleeve starts
+  // where the shoulder measurement ended, so the same seam point is often needed twice.
+  let downAt = { x: 0, y: 0 }, moved = false;
   cv.addEventListener("pointerdown", e => {
     cv.setPointerCapture(e.pointerId);
+    downAt = { x: e.clientX, y: e.clientY }; moved = false;
     const p = toImg(e); dragging = near(p);
     if (!dragging && current().what !== "done") pending = p;
     showLoupe(e, p);
   });
   cv.addEventListener("pointermove", e => {
     if (!dragging && !pending) return;
+    if (Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 4) moved = true;
+    if (dragging && !moved) return;
     const p = toImg(e);
     if (dragging) { dragging.x = p.x; dragging.y = p.y; render(); }
     else if (pending) { pending.x = p.x; pending.y = p.y; }
@@ -144,6 +178,10 @@ export function measureTool({ host, image, kind, onChange }: Opts) {
   });
   const end = () => {
     loupe.style.display = "none";
+    const c0 = current();
+    if (dragging && !moved && c0.what === "dim" && !(lines[c0.dim] ?? []).includes(dragging)) {
+      pending = { x: dragging.x, y: dragging.y };
+    }
     if (pending) {
       const c = current();
       if (c.what === "paper") paper.push(pending);

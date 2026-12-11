@@ -1,11 +1,17 @@
 // Measure a garment lying flat from one phone photo.
-// A sheet of A4 paper on the same surface is the ruler: its four corners give a homography
+// A sheet of paper on the same surface is the ruler: its four corners give a homography
 // from photo pixels to millimetres on the table, so a slanted photo still measures true.
+// Indonesian homes and offices often have F4 (Folio, 215 x 330 mm) rather than A4, so both count.
 
 export type Pt = { x: number; y: number };
 export type Mat3 = number[]; // row-major, 9 entries
 
-export const A4_MM = { short: 210, long: 297 } as const;
+export const PAPERS = {
+  a4: { short: 210, long: 297, name: "A4" },
+  f4: { short: 215, long: 330, name: "F4 (Folio)" },
+} as const;
+export type Paper = keyof typeof PAPERS;
+export const A4_MM = PAPERS.a4;
 
 /** Solves the 8 unknowns of a homography that maps src[i] onto dst[i] (four pairs). */
 export function homography(src: Pt[], dst: Pt[]): Mat3 {
@@ -70,19 +76,37 @@ export type Ruler = {
   minEdgePx: number;
   /** How far the paper's photo shape is from a flat-on view: 0 = straight overhead. */
   tilt: number;
+  paper: Paper;
+  /** Set when the photo is near-overhead and its shape fits the other paper size better. */
+  looksLike?: Paper;
 };
 
 /** Builds a ruler from the four tapped corners of an A4 sheet, portrait or landscape. */
 export function rulerFromA4(tapped: Pt[]): Ruler {
+  return rulerFromPaper(tapped, "a4");
+}
+
+/** Builds a ruler from the four tapped corners of an A4 or F4 sheet, portrait or landscape. */
+export function rulerFromPaper(tapped: Pt[], paper: Paper): Ruler {
+  const P = PAPERS[paper];
   const q = orderCorners(tapped);
   const top = dist(q[0], q[1]), right = dist(q[1], q[2]), bottom = dist(q[2], q[3]), left = dist(q[3], q[0]);
   const landscape = top + bottom > left + right;
-  const w = landscape ? A4_MM.long : A4_MM.short, h = landscape ? A4_MM.short : A4_MM.long;
+  const w = landscape ? P.long : P.short, h = landscape ? P.short : P.long;
   const H = homography(q, [{ x: 0, y: 0 }, { x: w, y: 0 }, { x: w, y: h }, { x: 0, y: h }]);
   const ratio = (top + bottom) / (left + right);
   const expected = w / h;
   const tilt = Math.max(Math.abs(top - bottom) / Math.max(top, bottom), Math.abs(left - right) / Math.max(left, right), Math.abs(ratio / expected - 1));
-  return { H, corners: q, minEdgePx: Math.min(top, right, bottom, left), tilt };
+  // Near overhead, the sides' ratio tells A4 (1.41) from F4 (1.53): flag a likely mix-up.
+  let looksLike: Paper | undefined;
+  const parallel = Math.max(Math.abs(top - bottom) / Math.max(top, bottom), Math.abs(left - right) / Math.max(left, right));
+  if (parallel < 0.04) {
+    const seen = landscape ? ratio : 1 / ratio;
+    const off = (k: Paper) => Math.abs(seen - PAPERS[k].long / PAPERS[k].short);
+    const other: Paper = paper === "a4" ? "f4" : "a4";
+    if (off(other) < off(paper) * 0.5) looksLike = other;
+  }
+  return { H, corners: q, minEdgePx: Math.min(top, right, bottom, left), tilt, paper, ...(looksLike ? { looksLike } : {}) };
 }
 
 /** Distance in centimetres on the table between two points tapped on the photo. */
@@ -106,7 +130,7 @@ export function checkRuler(r: Ruler, imageLongSidePx: number): RulerCheck {
  */
 export function errorCm(r: Ruler, a: Pt, b: Pt): number {
   const tapPx = Math.max(2, r.minEdgePx * 0.015);
-  const mmPerPx = A4_MM.short / r.minEdgePx;
-  const reach = measureCm(r, a, b) * 10 / A4_MM.long;
+  const mmPerPx = PAPERS[r.paper].short / r.minEdgePx;
+  const reach = measureCm(r, a, b) * 10 / PAPERS[r.paper].long;
   return Math.round(((2 * tapPx * mmPerPx) / 10) * Math.max(1, Math.sqrt(reach)) * 10) / 10;
 }
