@@ -51,3 +51,10 @@ test("a big length change is named even when the width fits", () => {
   assert.equal(r.verdict, "fits-snug");
   assert.match(r.headline, /6 cm shorter in the length/);
 });
+
+test("a 5 cm length change is named too, a 2 cm one is not", () => {
+  const r = compareFit("outer", { chest: { cm: 53 }, shoulder: { cm: 44 }, length: { cm: 52 }, sleeve: { cm: 58 } }, { chest: { cm: 51 }, shoulder: { cm: 44 }, length: { cm: 57 }, sleeve: { cm: 60 } });
+  assert.equal(r.verdict, "fits-roomy");
+  assert.match(r.headline, /, but 5 cm shorter in the length$/);
+  assert.doesNotMatch(r.headline, /sleeve/);
+});
