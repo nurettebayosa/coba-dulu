@@ -45,3 +45,9 @@ test("bottoms compare waist, hips and inseam", () => {
 test("nothing to compare asks for a measurement", () => {
   assert.equal(compareFit("dress", {}, {}).verdict, "check");
 });
+
+test("a big length change is named even when the width fits", () => {
+  const r = compareFit("outer", { chest: { cm: 53 }, shoulder: { cm: 44 }, length: { cm: 52 }, sleeve: { cm: 58 } }, { chest: { cm: 56 }, shoulder: { cm: 45 }, length: { cm: 58 }, sleeve: { cm: 60 } });
+  assert.equal(r.verdict, "fits-snug");
+  assert.match(r.headline, /6 cm shorter in the length/);
+});

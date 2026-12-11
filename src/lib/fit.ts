@@ -86,7 +86,13 @@ export function compareFit(kind: Kind, listing: Sizes, mine: Sizes, opts: { stre
     const feel = feelOf(d, diff, err, !!opts.stretch);
     dims.push({ dim: d, listing: round(l.cm), mine: round(m.cm), diff: round(diff), feel, note: noteOf(d, feel, diff) });
   }
-  return { ...verdictOf(dims), dims, missing };
+  const v = verdictOf(dims);
+  // A width verdict alone hides a jacket that ends 6 cm higher: name big length changes too.
+  const long = dims.filter(d => d.feel === "much-shorter" || d.feel === "much-longer");
+  if (long.length && v.verdict !== "check") {
+    v.headline += `, but ${long.map(d => `${Math.abs(d.diff)} cm ${d.feel === "much-shorter" ? "shorter" : "longer"} in the ${LABEL[d.dim].toLowerCase()}`).join(" and ")}`;
+  }
+  return { ...v, dims, missing };
 }
 
 function verdictOf(dims: DimResult[]): { verdict: Verdict; headline: string } {

@@ -1,0 +1,175 @@
+import { compareFit, DIMS, HOW, type Dim, type FitResult, type Sizes } from "../lib/fit.ts";
+import { formatPrice, loadPiece, mySizes, saveMySizes, type Piece } from "../pieces.ts";
+import { measureTool } from "../ui/measureTool.ts";
+import { checkPhoto, runTryon, shrink } from "../tryon.ts";
+import { esc, toast } from "../util.ts";
+
+const LABEL: Record<Dim, string> = { chest: "Chest", waist: "Waist", hip: "Hips", shoulder: "Shoulders", sleeve: "Sleeve", length: "Length", inseam: "Inseam" };
+const KIND: Record<Piece["kind"], string> = { top: "Top", outer: "Jacket", dress: "Dress", bottom: "Trousers", skirt: "Skirt" };
+const OWN: Record<Piece["kind"], string> = { top: "tops", outer: "jackets", dress: "dresses", bottom: "trousers", skirt: "skirts" };
+
+export async function pieceView(main: HTMLElement, id: string) {
+  main.innerHTML = `<div class="stack"><section class="ply torn"><p class="lede">Opening the piece…</p></section></div>`;
+  const piece = await loadPiece(id);
+  if (!piece) {
+    main.innerHTML = `<div class="stack"><section class="ply torn"><h1>This piece isn't here</h1><p class="lede">The link may be mistyped, or the seller has taken the piece down. Ask the seller for the link again.</p><div class="actions"><a class="btn" href="/" data-link>Go to Coba Dulu</a></div></section></div>`;
+    return;
+  }
+  document.getElementById("serial")!.textContent = `No. ${piece.serial}`;
+  document.title = `${piece.title}: try it on with Coba Dulu`;
+  const dims = DIMS[piece.kind];
+
+  main.innerHTML = `
+  <div class="stack">
+    <section class="ply torn" aria-labelledby="pc-title">
+      <figure class="shot"><img src="${esc(piece.photo)}" alt="${esc(piece.title)}, laid flat" width="1200" height="1500" /></figure>
+      <h1 id="pc-title">${esc(piece.title)}</h1>
+      <div class="meta"><span class="price">${formatPrice(piece.price)}</span><span>${KIND[piece.kind]}</span>${piece.stretch ? "<span>Stretchy fabric</span>" : ""}<span>Sold by ${esc(piece.seller.name)}</span></div>
+      ${piece.condition ? `<p class="lede">${esc(piece.condition)}</p>` : ""}
+      <table class="sizes"><caption class="sr">Measurements of this piece, laid flat</caption><tbody>
+        ${dims.map(d => piece.sizes[d] ? `<tr><th scope="row">${LABEL[d]}</th><td>${piece.sizes[d]!.cm.toFixed(1)}${piece.sizes[d]!.err ? `<span class="pm">±${piece.sizes[d]!.err}</span>` : ""} cm</td></tr>` : "").join("")}
+      </tbody></table>
+      <p class="how">${piece.measuredWith === "a4" ? "Measured flat from the seller's photo, against a sheet of A4 paper." : "Measured flat by the seller and typed in."}${piece.sample ? ` This is a sample listing. ${piece.credit ? esc(piece.credit) + "." : ""}` : ""}</p>
+      <div class="actions two"><a class="btn" href="#fit">Check the fit</a><a class="btn ghost" href="#try">Try it on</a></div>
+    </section>
+
+    <section class="ply pink under" id="fit" aria-labelledby="fit-title">
+      <h2 id="fit-title">Compare with a piece you love</h2>
+      <p class="lede">Lay one of your own ${OWN[piece.kind]} flat, one that fits you the way you like, and measure it the same way. Your numbers stay on this phone.</p>
+      <div class="seg" role="group" aria-label="How to enter your measurements">
+        <button type="button" aria-pressed="true" data-mode="type">Type the numbers</button>
+        <button type="button" aria-pressed="false" data-mode="photo">Measure from a photo</button>
+      </div>
+      <div id="mine" class="section-gap"></div>
+      <div id="fit-out" aria-live="polite"></div>
+    </section>
+
+    <section class="ply under" id="try" aria-labelledby="try-title">
+      <h2 id="try-title">See it on you</h2>
+      <p class="lede">Use a photo of yourself standing, facing the camera, ${piece.kind === "bottom" || piece.kind === "skirt" ? "head to feet" : "from head to below the hips"}. We check it before the try-on starts.</p>
+      <div class="actions"><label class="btn ghost" for="photo">Choose or take a photo</label><input id="photo" class="sr" type="file" accept="image/jpeg,image/png,image/heic,image/webp" /></div>
+      <div id="coach"></div>
+      <div id="tryon-out" aria-live="polite"></div>
+    </section>
+  </div>`;
+
+  // ---------- fit ----------
+  const mine = main.querySelector<HTMLElement>("#mine")!;
+  const out = main.querySelector<HTMLElement>("#fit-out")!;
+  let last: FitResult | null = null;
+  let sizes: Sizes = mySizes(piece.kind);
+
+  const showFit = () => {
+    const r = compareFit(piece.kind, piece.sizes, sizes, { stretch: piece.stretch });
+    if (!r.dims.length) { out.innerHTML = ""; last = r; return; }
+    const changed = new Set(r.dims.filter(d => last?.dims.find(x => x.dim === d.dim)?.feel !== d.feel).map(d => d.dim));
+    const stop = r.verdict === "too-small" || r.verdict === "too-big";
+    const span = Math.max(6, ...r.dims.map(d => Math.abs(d.diff)));
+    out.innerHTML = `
+      <div class="verdict"><span class="stamp ${stop ? "stop" : ""} ${last?.verdict !== r.verdict ? "thump" : ""}">${stampWord(r.verdict)}</span><p>${esc(r.headline)}</p></div>
+      <div class="compare" role="table" aria-label="This piece compared with yours">
+        <div class="head" role="row"><span role="columnheader">This piece</span><span role="columnheader">Difference</span><span role="columnheader">Yours</span></div>
+        ${r.dims.map(d => {
+          const w = Math.min(50, (Math.abs(d.diff) / span) * 50);
+          const tone = d.feel === "same" || d.feel === "unclear" ? "same" : /snug/.test(d.feel) ? "tight" : "loose";
+          const bar = d.diff === 0 ? "" : `<i class="${tone}" style="${d.diff < 0 ? `right:50%;width:${w}%` : `left:50%;width:${w}%`}"></i>`;
+          return `<div class="row ${changed.has(d.dim) && last ? "lit" : ""}" role="row">
+            <span class="dimname" role="cell">${LABEL[d.dim]}<span class="val">${d.diff > 0 ? "+" : ""}${d.diff.toFixed(1)} cm</span></span>
+            <span class="val" role="cell">${d.listing.toFixed(1)}</span><span class="rule" aria-hidden="true">${bar}</span><span class="val mine" role="cell">${d.mine.toFixed(1)}</span>
+            <span class="note" role="cell">${esc(d.note)}</span></div>`;
+        }).join("")}
+      </div>
+      ${r.missing.length ? `<p class="how">Not compared: ${r.missing.map(m => LABEL[m].toLowerCase()).join(", ")} (missing on ${r.missing.every(m => piece.sizes[m]) ? "yours" : "one side"}).</p>` : ""}`;
+    last = r;
+  };
+
+  const typeForm = () => {
+    mine.innerHTML = `<form class="grid2" id="mine-form" novalidate>
+      ${dims.map(d => `<div class="field"><label for="m-${d}">${LABEL[d]} (cm)</label><input class="input" id="m-${d}" name="${d}" inputmode="decimal" autocomplete="off" value="${sizes[d]?.cm ?? ""}" placeholder="${piece.sizes[d]?.cm.toFixed(0) ?? ""}" aria-describedby="h-${d}" /><span class="hint" id="h-${d}">${HOW[d]}</span></div>`).join("")}
+    </form>`;
+    mine.querySelector("form")!.addEventListener("input", e => {
+      const el = e.target as HTMLInputElement;
+      const v = parseFloat(el.value.replace(",", "."));
+      const d = el.name as Dim;
+      if (Number.isFinite(v) && v > 5 && v < 200) sizes = { ...sizes, [d]: { cm: v } };
+      else { const { [d]: _, ...rest } = sizes; sizes = rest; }
+      saveMySizes(piece.kind, sizes); showFit();
+    });
+  };
+  const photoForm = () => {
+    mine.innerHTML = `<p class="how">Put a sheet of A4 paper on the same flat surface as your garment and take the photo from straight above, with both fully in the picture.</p>
+      <div class="actions"><label class="btn ghost" for="mine-photo">Choose the photo</label><input class="sr" id="mine-photo" type="file" accept="image/*" /></div><div id="mine-tool"></div>`;
+    mine.querySelector<HTMLInputElement>("#mine-photo")!.addEventListener("change", async e => {
+      const f = (e.target as HTMLInputElement).files?.[0]; if (!f) return;
+      const img = new Image(); img.src = URL.createObjectURL(f); await img.decode();
+      measureTool({ host: mine.querySelector("#mine-tool")!, image: img, kind: piece.kind, onChange: (s) => {
+        sizes = { ...sizes, ...s }; saveMySizes(piece.kind, sizes); showFit();
+      } });
+    });
+  };
+  main.querySelectorAll<HTMLButtonElement>(".seg button").forEach(b => b.addEventListener("click", () => {
+    main.querySelectorAll(".seg button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    b.dataset.mode === "photo" ? photoForm() : typeForm();
+  }));
+  typeForm(); showFit();
+
+  // ---------- try-on ----------
+  const coachEl = main.querySelector<HTMLElement>("#coach")!;
+  const tryOut = main.querySelector<HTMLElement>("#tryon-out")!;
+  main.querySelector<HTMLInputElement>("#photo")!.addEventListener("change", async e => {
+    const f = (e.target as HTMLInputElement).files?.[0]; if (!f) return;
+    tryOut.innerHTML = "";
+    coachEl.innerHTML = `<p class="how">Checking your photo on this phone…</p>`;
+    let shrunk: Awaited<ReturnType<typeof shrink>>;
+    try { shrunk = await shrink(f); } catch { coachEl.innerHTML = `<ul class="issues"><li class="stop">This file isn't a photo we can read. Use a JPEG or PNG.</li></ul>`; return; }
+    const { issues, modelRan, ms } = await checkPhoto(shrunk.bitmap, piece.kind);
+    const stops = issues.filter(i => i.level === "stop");
+    const preview = URL.createObjectURL(shrunk.blob);
+    coachEl.innerHTML = `
+      <div class="pair section-gap"><img src="${preview}" alt="Your photo" /><img src="${esc(piece.photo)}" alt="${esc(piece.title)}" /></div>
+      <ul class="issues">
+        ${issues.length ? issues.map(i => `<li class="${i.level}">${esc(i.text)}</li>`).join("") : `<li class="ok">Good photo: one person, facing the camera, in frame and well lit.</li>`}
+      </ul>
+      <p class="how">Checked on your phone in ${ms} ms${modelRan ? "" : " (size and light only: the body check couldn't load)"}. Your photo hasn't left this phone.</p>
+      ${stops.length ? `<div class="actions"><label class="btn" for="photo">Choose another photo</label></div>` : `
+      <form id="consent-form" class="section-gap">
+        <label class="check"><input type="checkbox" id="consent" required /> <span>I'm 18 or over, this is a photo of me, and I agree to it being sent to Clothsy AI to make a virtual try-on. <a href="/privacy" data-link>How the photo is used</a></span></label>
+        <div class="actions"><button class="btn" id="go" type="submit" disabled>See it on me</button></div>
+      </form>`}`;
+    const form = coachEl.querySelector<HTMLFormElement>("#consent-form");
+    if (!form) return;
+    const box = form.querySelector<HTMLInputElement>("#consent")!, go = form.querySelector<HTMLButtonElement>("#go")!;
+    box.addEventListener("change", () => { go.disabled = !box.checked; });
+    form.addEventListener("submit", async ev => {
+      ev.preventDefault(); if (!box.checked) return;
+      go.disabled = true; go.textContent = "Making your try-on…";
+      tryOut.innerHTML = `<div class="progress" role="status"><span>Clothsy is placing the ${esc(piece.title.toLowerCase())} on your photo</span><span id="secs">0.0 s</span></div><p class="how">Most try-ons take under 30 seconds.</p>`;
+      const secs = tryOut.querySelector<HTMLElement>("#secs")!;
+      const res = await runTryon(shrunk.blob, piece.id, s => { secs.textContent = `${s.toFixed(1)} s`; });
+      if (res.status === "success") {
+        tryOut.innerHTML = `<div class="result section-gap"><figure><img src="${esc(res.resultUrl)}" alt="AI-generated preview of you wearing the ${esc(piece.title)}" /><figcaption class="cap">AI-generated try-on by Clothsy AI. The real fit, colour and drape may differ. Made in ${res.seconds.toFixed(1)} s.</figcaption></figure>
+          <div class="actions">${waLink(piece, last)}<a class="btn ghost" href="${esc(res.resultUrl)}" download target="_blank" rel="noopener">Save the image</a></div><p class="how">The image link works for 24 hours.</p></div>`;
+        go.textContent = "Try again with another photo"; go.disabled = false;
+      } else {
+        tryOut.innerHTML = `<ul class="issues"><li class="stop">${esc(res.message)}</li></ul>`;
+        go.textContent = "See it on me"; go.disabled = false;
+      }
+    });
+  });
+
+  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  void toast;
+}
+
+function stampWord(v: FitResult["verdict"]) {
+  return { fits: "Fits", "fits-roomy": "Roomy fit", "fits-snug": "Snug fit", check: "Check", "too-small": "Too small", "too-big": "Too big" }[v];
+}
+
+function waLink(piece: Piece, fit: FitResult | null) {
+  const lines = [`Hi ${piece.seller.name}, I tried on your ${piece.title} (No. ${piece.serial}) with Coba Dulu.`];
+  if (fit && fit.dims.length) lines.push(`Fit check: ${fit.headline}.`, ...fit.dims.map(d => `- ${d.note}`));
+  lines.push(`Is it still available? ${location.origin}/p/${piece.id}`);
+  const text = encodeURIComponent(lines.join("\n"));
+  const href = piece.seller.wa ? `https://wa.me/${piece.seller.wa.replace(/\D/g, "")}?text=${text}` : `https://wa.me/?text=${text}`;
+  return `<a class="btn" href="${href}" target="_blank" rel="noopener">Message the seller on WhatsApp</a>`;
+}
