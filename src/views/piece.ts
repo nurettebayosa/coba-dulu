@@ -20,8 +20,8 @@ export async function pieceView(main: HTMLElement, id: string) {
   const dims = DIMS[piece.kind];
 
   main.innerHTML = `
-  <div class="stack">
-    <section class="ply torn" aria-labelledby="pc-title">
+  <div class="stack spread">
+    <section class="ply torn lead" aria-labelledby="pc-title">
       <figure class="shot"><img src="${esc(piece.photo)}" alt="${esc(piece.title)}, laid flat" width="1200" height="1500" /></figure>
       <h1 id="pc-title">${esc(piece.title)}</h1>
       <div class="meta"><span class="price">${formatPrice(piece.price)}</span><span>${KIND[piece.kind]}</span>${piece.stretch ? "<span>Stretchy fabric</span>" : ""}<span>Sold by ${esc(piece.seller.name)}</span></div>
@@ -143,7 +143,7 @@ export async function pieceView(main: HTMLElement, id: string) {
     form.addEventListener("submit", async ev => {
       ev.preventDefault(); if (!box.checked) return;
       go.disabled = true; go.textContent = "Making your try-on…";
-      tryOut.innerHTML = `<div class="progress" role="status"><span>Clothsy is placing the ${esc(piece.title.toLowerCase())} on your photo</span><span id="secs">0.0 s</span></div><p class="how">Most try-ons take under 30 seconds.</p>`;
+      tryOut.innerHTML = `<div class="progress" role="status"><span>Clothsy is placing the ${esc(piece.title.toLowerCase())} on your photo</span><span id="secs">0.0 s</span></div><p class="how">The timer is the real time, from your tap to the finished picture.</p>`;
       const secs = tryOut.querySelector<HTMLElement>("#secs")!;
       const res = await runTryon(shrunk.blob, piece.id, s => { secs.textContent = `${s.toFixed(1)} s`; });
       if (res.status === "success") {
