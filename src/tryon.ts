@@ -30,11 +30,26 @@ function pose(): Promise<PoseFn> {
     });
     return (img: ImageBitmap) => lm.detect(img).landmarks as Landmark[][];
   })();
+  posePromise.catch(() => { posePromise = null; }); // a failed load (bad connection) can be retried
   return posePromise;
 }
 
+/**
+ * Starts loading the body check before it's needed (about 9 MB the first time, then cached),
+ * so the buyer's photo is checked at once. Skipped when the phone asks to save data.
+ */
+export function warmPose() {
+  const c = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+  if (c?.saveData) return;
+  pose().catch(() => {});
+}
+
 /** Runs the photo coach on a photo. Falls back to size and light checks if the model can't load. */
-export async function checkPhoto(bitmap: ImageBitmap, kind: Kind): Promise<{ issues: Issue[]; modelRan: boolean; ms: number; poses: Landmark[][] }> {
+export async function checkPhoto(bitmap: ImageBitmap, kind: Kind): Promise<{ issues: Issue[]; modelRan: boolean; ms: number; loadMs: number; poses: Landmark[][] }> {
+  const tLoad = performance.now();
+  let detect: PoseFn | null = null;
+  try { detect = await pose(); } catch { detect = null; }
+  const loadMs = Math.round(performance.now() - tLoad);
   const t0 = performance.now();
   const small = document.createElement("canvas");
   const s = Math.min(1, 256 / Math.max(bitmap.width, bitmap.height));
@@ -43,10 +58,10 @@ export async function checkPhoto(bitmap: ImageBitmap, kind: Kind): Promise<{ iss
   sctx.drawImage(bitmap, 0, 0, small.width, small.height);
   const luma = lumaOf(sctx.getImageData(0, 0, small.width, small.height).data);
   let poses: Landmark[][] | null = null;
-  try { poses = (await pose())(bitmap); } catch { poses = null; }
+  try { poses = detect ? detect(bitmap) : null; } catch { poses = null; }
   const issues = coach({ width: bitmap.width, height: bitmap.height, luma, poses: poses ?? [[]] }, kind)
     .filter(i => poses !== null || !["nobody", "framing"].includes(i.id));
-  return { issues, modelRan: poses !== null, ms: Math.round(performance.now() - t0), poses: poses ?? [] };
+  return { issues, modelRan: poses !== null, ms: Math.round(performance.now() - t0), loadMs, poses: poses ?? [] };
 }
 
 export type TryonState =

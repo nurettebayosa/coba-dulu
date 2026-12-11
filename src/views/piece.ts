@@ -1,7 +1,7 @@
 import { compareFit, DIMS, HOW, type Dim, type FitResult, type Sizes } from "../lib/fit.ts";
 import { formatPrice, loadPiece, mySizes, saveMySizes, type Piece } from "../pieces.ts";
 import { measureTool } from "../ui/measureTool.ts";
-import { checkPhoto, runTryon, shrink, poseOverlay } from "../tryon.ts";
+import { checkPhoto, runTryon, shrink, poseOverlay, warmPose } from "../tryon.ts";
 import { esc, toast } from "../util.ts";
 
 const LABEL: Record<Dim, string> = { chest: "Chest", waist: "Waist", hip: "Hips", shoulder: "Shoulders", sleeve: "Sleeve", length: "Length", inseam: "Inseam" };
@@ -114,6 +114,12 @@ export async function pieceView(main: HTMLElement, id: string) {
   typeForm(); showFit();
 
   // ---------- try-on ----------
+  // Load the body check as the buyer reaches this section, so their photo is checked at once.
+  const trySection = main.querySelector("#try");
+  if (trySection && "IntersectionObserver" in window) {
+    const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { warmPose(); io.disconnect(); } }, { rootMargin: "200px" });
+    io.observe(trySection);
+  }
   const coachEl = main.querySelector<HTMLElement>("#coach")!;
   const tryOut = main.querySelector<HTMLElement>("#tryon-out")!;
   main.querySelector<HTMLInputElement>("#photo")!.addEventListener("change", async e => {
@@ -122,7 +128,7 @@ export async function pieceView(main: HTMLElement, id: string) {
     coachEl.innerHTML = `<p class="how">Checking your photo on this phone…</p>`;
     let shrunk: Awaited<ReturnType<typeof shrink>>;
     try { shrunk = await shrink(f); } catch { coachEl.innerHTML = `<ul class="issues"><li class="stop">This file isn't a photo we can read. Use a JPEG or PNG.</li></ul>`; return; }
-    const { issues, modelRan, ms, poses } = await checkPhoto(shrunk.bitmap, piece.kind);
+    const { issues, modelRan, ms, loadMs, poses } = await checkPhoto(shrunk.bitmap, piece.kind);
     const stops = issues.filter(i => i.level === "stop");
     const preview = URL.createObjectURL(shrunk.blob);
     coachEl.innerHTML = `
@@ -130,7 +136,7 @@ export async function pieceView(main: HTMLElement, id: string) {
       <ul class="issues">
         ${issues.length ? issues.map(i => `<li class="${i.level}">${esc(i.text)}</li>`).join("") : `<li class="ok">Good photo: one person, facing the camera, in frame and well lit.</li>`}
       </ul>
-      <p class="how">Checked on your phone in ${ms} ms${modelRan ? "" : " (size and light only: the body check couldn't load)"}. Your photo hasn't left this phone.</p>
+      <p class="how">Checked on your phone in ${ms} ms${modelRan ? (loadMs > 400 ? `, after loading the body check once (${(loadMs / 1000).toFixed(1)} s)` : "") : " (size and light only: the body check couldn't load)"}. Your photo hasn't left this phone.</p>
       ${stops.length ? `<div class="actions"><label class="btn" for="photo">Choose another photo</label></div>` : `
       <form id="consent-form" class="section-gap">
         <label class="check"><input type="checkbox" id="consent" required /> <span>I'm 18 or over, this is a photo of me, and I agree to it being sent to Clothsy AI to make a virtual try-on. <a href="/privacy" data-link>How the photo is used</a></span></label>
