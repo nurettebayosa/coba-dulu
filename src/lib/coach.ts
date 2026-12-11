@@ -39,7 +39,7 @@ export function coach(f: PhotoFacts, kind: Kind): Issue[] {
   const missing = needed(kind).filter(i => !seen(p[i]));
   if (missing.length) {
     const legs = missing.some(i => i >= L.lKnee);
-    out.push({ id: "framing", level: "stop", text: legs ? "Your legs are cut off. Step back so you show down to your feet." : "Your shoulders or hips are cut off. Step back so your whole upper body shows." });
+    out.push({ id: "framing", level: "stop", text: legs ? (kind === "dress" ? "Your knees are cut off. Step back so the photo shows you down to below the knees." : "Your legs are cut off. Step back so you show down to your feet.") : "Your shoulders or hips are cut off. Step back so your whole upper body shows." });
   }
 
   const ls = p[L.lShoulder], rs = p[L.rShoulder], lh = p[L.lHip], rh = p[L.rHip];

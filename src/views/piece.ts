@@ -46,7 +46,7 @@ export async function pieceView(main: HTMLElement, id: string) {
 
     <section class="ply under" id="try" aria-labelledby="try-title">
       <h2 id="try-title">See it on you</h2>
-      <p class="lede">Use a photo of yourself standing, facing the camera, ${piece.kind === "bottom" || piece.kind === "skirt" ? "head to feet" : "from head to below the hips"}. We check it before the try-on starts.</p>
+      <p class="lede">Use a photo of yourself standing, facing the camera, ${piece.kind === "bottom" || piece.kind === "skirt" ? "from head to feet" : piece.kind === "dress" ? "head to toe if you can, at least down to the knees" : "head to toe if you can, at least to below the hips"}. We check it before the try-on starts.</p>
       <div class="actions"><label class="btn ghost" for="photo">Choose or take a photo</label><input id="photo" class="sr" type="file" accept="image/jpeg,image/png,image/heic,image/webp" /></div>
       <div id="coach"></div>
       <div id="tryon-out" aria-live="polite"></div>

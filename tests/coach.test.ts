@@ -47,3 +47,12 @@ test("brightness from pixels", () => {
   const px = new Uint8ClampedArray(64 * 100).fill(200);
   assert.ok(Math.abs(lumaOf(px) - 200) < 0.5);
 });
+
+test("a dress needs the knees, and says so; ankles don't matter for it", () => {
+  const noAnkles = person({ [L.lAnkle]: { x: 0.58, y: 1.2, visibility: 0.2 }, [L.rAnkle]: { x: 0.42, y: 1.2, visibility: 0.2 } });
+  assert.equal(ready(coach({ ...good, poses: [noAnkles] }, "dress")), true);
+  const noKnees = person({ [L.lKnee]: { x: 0.56, y: 1.1, visibility: 0.2 }, [L.rKnee]: { x: 0.44, y: 1.1, visibility: 0.2 } });
+  const issues = coach({ ...good, poses: [noKnees] }, "dress");
+  assert.equal(ready(issues), false);
+  assert.match(issues[0].text, /knees/);
+});
