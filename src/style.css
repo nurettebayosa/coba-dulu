@@ -134,6 +134,7 @@ main { padding: var(--s4) var(--s4) var(--s8); outline: none; }
 .check input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--carbon); flex: none; }
 .seg { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .seg button { min-height: 40px; padding: var(--s2) var(--s3); border: 1px solid rgba(27, 27, 31, 0.35); border-radius: 3px; background: var(--white-ply); cursor: pointer; }
+.seg.two { display: grid; grid-template-columns: 1fr 1fr; }
 .seg button[aria-pressed="true"] { border-color: var(--carbon); background: var(--carbon); color: var(--white-ply); }
 
 /* ---------- fit: bilateral compare on a centre rule ---------- */

@@ -49,29 +49,42 @@ export function sellView(main: HTMLElement) {
   main.querySelectorAll<HTMLButtonElement>("[data-kind]").forEach(b => b.addEventListener("click", () => {
     kind = b.dataset.kind as Kind; sizes = {}; measured = false;
     main.querySelectorAll("[data-kind]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
-    if (photo) startTool(); if (typedHost.innerHTML) typedForm();
+    startTool(); typedForm();
   }));
 
   let img: HTMLImageElement | null = null;
-  async function startTool() {
+  // How the sizes were taken. Only "a4" lets the listing say it was measured against paper.
+  let mode: "a4" | "typed" = "a4";
+  const toggle = main.querySelector<HTMLButtonElement>("#s-typed")!;
+  function startTool() {
+    if (mode === "typed") {
+      tool.innerHTML = img ? `<figure class="shot section-gap"><img src="${img.src}" alt="Your photo of the piece" /></figure>` : "";
+      return;
+    }
     if (!img) return;
     measureTool({ host: tool, image: img, kind, onChange: (s, ready) => { sizes = s; measured = ready; } });
   }
   main.querySelector<HTMLInputElement>("#s-photo")!.addEventListener("change", async e => {
     const f = (e.target as HTMLInputElement).files?.[0]; if (!f) return;
-    const s = await shrink(f, 2000); photo = s.blob;
+    const s = await shrink(f, 1600); photo = s.blob;
     img = new Image(); img.src = URL.createObjectURL(s.blob); await img.decode();
     startTool();
   });
   function typedForm() {
-    typedHost.innerHTML = `<div class="grid2 section-gap">${DIMS[kind].map(d => `<div class="field"><label for="t-${d}">${LABEL[d]} (cm)</label><input class="input" id="t-${d}" name="${d}" inputmode="decimal" /><span class="hint">${HOW[d]}</span></div>`).join("")}</div>`;
-    typedHost.addEventListener("input", ev => {
-      const el = ev.target as HTMLInputElement; const v = parseFloat(el.value.replace(",", "."));
-      if (Number.isFinite(v) && v > 5 && v < 200) sizes = { ...sizes, [el.name]: { cm: v } };
-      measured = DIMS[kind].every(d => sizes[d]);
-    });
+    typedHost.innerHTML = mode === "typed"
+      ? `<div class="grid2 section-gap">${DIMS[kind].map(d => `<div class="field"><label for="t-${d}">${LABEL[d]} (cm)</label><input class="input" id="t-${d}" name="${d}" inputmode="decimal" autocomplete="off" /><span class="hint">${HOW[d]}</span></div>`).join("")}</div>`
+      : "";
   }
-  main.querySelector("#s-typed")!.addEventListener("click", typedForm);
+  typedHost.addEventListener("input", ev => {
+    const el = ev.target as HTMLInputElement; const v = parseFloat(el.value.replace(",", "."));
+    const next = { ...sizes }; if (Number.isFinite(v) && v > 5 && v < 200) next[el.name as keyof Sizes] = { cm: v }; else delete next[el.name as keyof Sizes];
+    sizes = next; measured = DIMS[kind].filter(d => sizes[d]).length >= 2;
+  });
+  toggle.addEventListener("click", () => {
+    mode = mode === "a4" ? "typed" : "a4"; sizes = {}; measured = false;
+    toggle.textContent = mode === "typed" ? "Measure on the photo with A4 paper instead" : "No A4 paper? Type the measurements instead";
+    startTool(); typedForm();
+  });
 
   const form = main.querySelector<HTMLFormElement>("#s-form")!;
   const say = main.querySelector<HTMLElement>("#f-say")!;
@@ -93,7 +106,7 @@ export function sellView(main: HTMLElement) {
     body.append("photo", photo!, "piece.jpg");
     body.append("piece", JSON.stringify({
       title: v("#f-title"), kind, price, stretch: main.querySelector<HTMLInputElement>("#f-stretch")!.checked,
-      condition: v("#f-cond"), sizes, measuredWith: typedHost.innerHTML && !tool.innerHTML ? "typed" : "a4",
+      condition: v("#f-cond"), sizes, measuredWith: mode,
       seller: { name: v("#f-name"), wa: v("#f-wa") || undefined },
     }));
     const r = await fetch("/api/pieces", { method: "POST", body });

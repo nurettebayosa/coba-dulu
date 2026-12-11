@@ -36,9 +36,9 @@ export async function pieceView(main: HTMLElement, id: string) {
     <section class="ply pink under" id="fit" aria-labelledby="fit-title">
       <h2 id="fit-title">Compare with a piece you love</h2>
       <p class="lede">Lay one of your own ${OWN[piece.kind]} flat, one that fits you the way you like, and measure it the same way. Your numbers stay on this phone.</p>
-      <div class="seg" role="group" aria-label="How to enter your measurements">
-        <button type="button" aria-pressed="true" data-mode="type">Type the numbers</button>
-        <button type="button" aria-pressed="false" data-mode="photo">Measure from a photo</button>
+      <div class="seg two section-gap" role="group" aria-label="How to enter your measurements">
+        <button type="button" aria-pressed="true" data-mode="type">Type them</button>
+        <button type="button" aria-pressed="false" data-mode="photo">Measure a photo</button>
       </div>
       <div id="mine" class="section-gap"></div>
       <div id="fit-out" aria-live="polite"></div>
@@ -85,7 +85,7 @@ export async function pieceView(main: HTMLElement, id: string) {
 
   const typeForm = () => {
     mine.innerHTML = `<form class="grid2" id="mine-form" novalidate>
-      ${dims.map(d => `<div class="field"><label for="m-${d}">${LABEL[d]} (cm)</label><input class="input" id="m-${d}" name="${d}" inputmode="decimal" autocomplete="off" value="${sizes[d]?.cm ?? ""}" placeholder="${piece.sizes[d]?.cm.toFixed(0) ?? ""}" aria-describedby="h-${d}" /><span class="hint" id="h-${d}">${HOW[d]}</span></div>`).join("")}
+      ${dims.map(d => `<div class="field"><label for="m-${d}">${LABEL[d]} (cm)</label><input class="input" id="m-${d}" name="${d}" inputmode="decimal" autocomplete="off" value="${sizes[d]?.cm ?? ""}" aria-describedby="h-${d}" /><span class="hint" id="h-${d}">${HOW[d]}</span></div>`).join("")}
     </form>`;
     mine.querySelector("form")!.addEventListener("input", e => {
       const el = e.target as HTMLInputElement;
