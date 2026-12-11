@@ -24,11 +24,11 @@ Try-on tools are built for retail catalogues with size runs and studio photos. C
 Buyers arrive from an Instagram post or a WhatsApp chat on a phone, often outdoors or in a bedroom, in mixed light. Sellers work from home: clothes laid flat on a bed or floor, photographed with a phone, posted with "LD" (chest width) and "PB" (length) numbers measured with a tailor's tape. Deals close in WhatsApp chat.
 
 ## Capabilities and Constraints
-- Clothsy API (required by the hackathon): server-side key only, JPEG/PNG up to 4 MB, `consent: true` with an adult's own photo, about 30 s per result, 12 starts a minute, 100 try-ons for the team. Results carry an invisible AI label; the UI must say "AI-generated try-on" next to every result.
-- Built so far (2797d65): A4-sheet homography measuring with error bars, fit comparison per dimension, browser photo coach rules; 20 tests.
+- Clothsy API (required by the hackathon): server-side key only, JPEG/PNG up to 4 MB, `consent: true` with an adult's own photo, Clothsy's docs say most results arrive in under 30 s (ours is logged per run and shown only once measured), 12 starts a minute, 100 try-ons for the team. Results carry an invisible AI label; the UI says "AI-generated try-on" next to every result.
+- Built (7eda2f3): A4/F4 homography measuring with error bars and a paper mix-up check, tap tool with loupe and seam-point snapping, per-size fit comparison, in-browser photo check with pose overlay, Clothsy service (upload reuse, idempotency, retries, cache, limits, latency log), seller listings API, two-column laptop layout; 32 unit tests and a browser measuring test.
 - Interface language is English (hackathon rule); the name stays Indonesian.
 - No images of minors; consent from every person whose image is processed or shown.
-- Open: storage for listings and caching (Vercel Blob or a free database); tape-measure reference mode alongside A4.
+- Open: production storage for listings (Vercel Blob proposed, waiting for the user's OK); the Clothsy key (form sent 11 Dec, up to 96 h).
 
 ## Brand Commitments
 Name: Coba Dulu. Free to use. No AI-generated images anywhere (user rule).
@@ -36,7 +36,7 @@ Name: Coba Dulu. Free to use. No AI-generated images anywhere (user rule).
 ## Evidence on Hand
 - Coresight Research, March 2023 survey of apparel brands and retailers: size/fit is the top reason for online apparel returns (53% of respondents); 80% of those with a size-recommender say it increases conversion. https://coresight.com/research/the-true-cost-of-apparel-returns/
 - GoodStats survey, 5–16 Aug 2022, 261 young Indonesians: 49.4% have bought second-hand fashion through thrifting. https://data.goodstats.id/statistic/ada-494-masyarakat-indonesia-pernah-melakukan-thrifting-sP7wi
-- Demo imagery: the user asked for licensed stock instead of their own photos. Person photos must be model-released for this use; garment photos licensed stock. None chosen yet. No real sellers, buyers, testimonials or usage numbers exist: do not invent them.
+- Demo imagery: garment photos are Pexels stock (credited in public/samples/CREDITS.md). Person photos for the demo must come with consent or a model release; Pexels gives no model release, so stock people photos are used only for local testing of the photo check and never sent to Clothsy. No real sellers, buyers, testimonials or usage numbers exist: do not invent them.
 
 ## Product Principles
 1. The piece is the hero: one garment, one buyer, one decision.
