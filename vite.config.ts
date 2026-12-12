@@ -18,6 +18,7 @@ function devApi(): Plugin {
           path === "/api/pieces" && m === "POST" ? r.piecesCreate :
           path.startsWith("/api/pieces/") && m === "GET" ? r.piecesGet :
           path.startsWith("/api/photo/") && m === "GET" ? r.photoGet :
+          path.startsWith("/api/result/") && m === "GET" ? r.resultGet :
           path === "/api/health" ? r.health : null;
         if (!handler) { res.statusCode = 404; return res.end("Not found"); }
         const chunks: Buffer[] = [];

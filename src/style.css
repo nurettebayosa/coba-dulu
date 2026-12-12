@@ -337,3 +337,25 @@ main { padding: var(--s4) var(--s4) var(--s8); outline: none; }
   .hero .demo { margin: 0; }
   .demo-piece .marked img { max-height: calc(100dvh - 190px); }
 }
+
+/* ---------- the try-on nota: your photo and the try-on behind one slider ---------- */
+.reveal { position: relative; overflow: hidden; background: #ece9df; touch-action: pan-y; cursor: ew-resize; user-select: none; }
+.reveal img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.reveal .before { position: absolute; inset: 0; clip-path: inset(0 calc(100% - var(--pos)) 0 0); }
+.reveal .grip { position: absolute; top: 0; bottom: 0; left: var(--pos); width: 2px; margin-left: -1px; background: var(--white-ply);
+  box-shadow: 0 0 0 1px rgba(27, 27, 31, 0.25); pointer-events: none; }
+.reveal .grip::after { content: ""; position: absolute; top: 50%; left: 50%; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%;
+  background: var(--white-ply); border: 2px solid var(--carbon);
+  background-image: linear-gradient(90deg, transparent 13px, var(--carbon) 13px 15px, transparent 15px 23px, var(--carbon) 23px 25px, transparent 25px); }
+.reveal input { position: absolute; inset: auto 0 0; width: 100%; height: 44px; opacity: 0; cursor: ew-resize; margin: 0; }
+.reveal input:focus-visible ~ .grip::after, .reveal:focus-within .grip::after { outline: 2px solid var(--carbon); outline-offset: 3px; }
+.reveal .tag { position: absolute; top: var(--s3); padding: 4px 8px; font: 600 0.75rem/1 var(--mono); background: rgba(27, 27, 31, 0.72); color: var(--white-ply); border-radius: 2px; pointer-events: none; }
+.reveal .t-before { left: var(--s3); } .reveal .t-after { right: var(--s3); }
+/* Framed differently (or the picture failed to decode): side by side instead of a slider that would mislead. */
+.reveal.side { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; cursor: default; aspect-ratio: auto !important; }
+.reveal.side .before { position: static; clip-path: none; grid-row: 1; grid-column: 1; }
+.reveal.side .after { grid-row: 1; grid-column: 2; }
+.reveal.side .grip, .reveal.side input { display: none; }
+.nota-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); margin-top: var(--s4); flex-wrap: wrap; }
+.nota-foot .took { margin: 0; color: var(--ink-soft); font-size: 0.9375rem; }
+.nota-foot .secs { font-family: var(--mono); font-weight: 700; color: var(--carbon); font-size: 1.25rem; margin-right: var(--s1); }

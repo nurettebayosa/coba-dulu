@@ -4,6 +4,7 @@ import { measureTool } from "../ui/measureTool.ts";
 import { checkPhoto, runTryon, shrink, poseOverlay, warmPose, isPoseReady } from "../tryon.ts";
 import { esc, toast } from "../util.ts";
 import { attachMarks, marksLayer } from "../ui/marks.ts";
+import { notaImage, reveal } from "../ui/nota.ts";
 
 const LABEL: Record<Dim, string> = { chest: "Chest", waist: "Waist", hip: "Hips", shoulder: "Shoulders", sleeve: "Sleeve", length: "Length", inseam: "Inseam" };
 const KIND: Record<Piece["kind"], string> = { top: "Top", outer: "Jacket", dress: "Dress", bottom: "Trousers", skirt: "Skirt" };
@@ -172,8 +173,28 @@ export async function pieceView(main: HTMLElement, id: string) {
       const secs = tryOut.querySelector<HTMLElement>("#secs")!;
       const res = await runTryon(shrunk.blob, piece.id, s => { secs.textContent = `${s.toFixed(1)} s`; });
       if (res.status === "success") {
-        tryOut.innerHTML = `<div class="result section-gap"><figure><img src="${esc(res.resultUrl)}" alt="AI-generated preview of you wearing the ${esc(piece.title)}" /><figcaption class="cap">AI-generated try-on by Clothsy AI. The real fit, colour and drape may differ. Made in ${res.seconds.toFixed(1)} s.</figcaption></figure>
-          <div class="actions">${waLink(piece, last)}<a class="btn ghost" href="${esc(res.resultUrl)}" download target="_blank" rel="noopener">Save the image</a></div><p class="how">The image link works for 24 hours.</p></div>`;
+        const stamp = last && last.dims.length ? stampWord(last.verdict) : null;
+        tryOut.innerHTML = `<div class="result nota section-gap">
+          <figure><div class="reveal-host"></div><figcaption class="cap">AI-generated try-on by Clothsy AI. The real fit, colour and drape may differ.</figcaption></figure>
+          <div class="nota-foot">${stamp ? `<span class="stamp thump ${last!.verdict === "too-small" || last!.verdict === "too-big" ? "stop" : ""}">${stamp}</span>` : ""}
+            <p class="took"><span class="secs">${res.seconds.toFixed(1)} s</span> from your tap to this picture</p></div>
+          <div class="actions">${waLink(piece, last)}<button class="btn ghost" type="button" id="send-nota">Send this as a picture</button></div>
+          <p class="how">The try-on link works for 24 hours. Saving the picture keeps it on your phone.</p></div>`;
+        reveal(tryOut.querySelector<HTMLElement>(".reveal-host")!, preview, res.resultUrl, `AI-generated preview of you wearing the ${piece.title}`);
+        const send = tryOut.querySelector<HTMLButtonElement>("#send-nota")!;
+        send.addEventListener("click", async () => {
+          send.disabled = true; send.textContent = "Making the picture…";
+          try {
+            const r = await fetch(`/api/result/${encodeURIComponent(res.id ?? "")}`);
+            if (!r.ok) throw new Error("result");
+            const blob = await notaImage(await r.blob(), { piece, fit: last && last.dims.length ? last : null, stamp, seconds: res.seconds, link: `${location.origin}/p/${piece.id}` });
+            const file = new File([blob], `coba-dulu-${piece.serial}.jpg`, { type: "image/jpeg" });
+            if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], text: `${piece.title}: ${location.origin}/p/${piece.id}` }).catch(() => {});
+            else { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); }
+            send.textContent = "Send this as a picture";
+          } catch { send.textContent = "Couldn't make the picture. Try again"; }
+          send.disabled = false;
+        });
         go.textContent = "Try again with another photo"; go.disabled = false;
       } else {
         tryOut.innerHTML = `<ul class="issues"><li class="stop">${esc(res.message)}</li></ul>`;

@@ -4,7 +4,7 @@ import { tryonTitle } from "../src/lib/title.ts";
 import { createHash } from "node:crypto";
 import { kvAsync } from "./kv.ts";
 import { clothsy } from "./clothsy.ts";
-import { startTryon, pollTryon, latencyStats, type Garment } from "./tryon.ts";
+import { startTryon, pollTryon, latencyStats, resultImage, type Garment } from "./tryon.ts";
 import { createPiece, getPiece, getPhoto } from "./pieces.ts";
 
 const json = (http: number, body: unknown, extra: Record<string, string> = {}) =>
@@ -87,4 +87,12 @@ export async function health() {
   if (!a) return json(200, { tryon: false, latency });
   try { const c = await a.credits(); return json(200, { tryon: true, creditsLeft: c.credits, latency }); }
   catch { return json(200, { tryon: true, creditsLeft: null, latency }); }
+}
+
+export async function resultGet(req: Request) {
+  const store = await kvAsync();
+  const id = decodeURIComponent(new URL(req.url).pathname.split("/").pop() || "");
+  const img = await resultImage(id, { kv: store }).catch(() => null);
+  if (!img) return new Response("Not found", { status: 404 });
+  return new Response(img.data as Uint8Array<ArrayBuffer>, { headers: { "content-type": img.type, "cache-control": "private, max-age=3600" } });
 }

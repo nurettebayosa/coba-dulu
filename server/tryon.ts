@@ -95,6 +95,8 @@ export async function pollTryon(id: string, deps: { kv: KV; api: Api; now?: () =
       const seconds = Math.round((now() - meta.at) / 100) / 10;
       await deps.kv.set(meta.cacheKey, { id, resultUrl: t.resultUrl, seconds }, IDS);
       await recordLatency(deps.kv, id, seconds);
+      // Remember the link so /api/result/<id> can hand the image to the page (for the shareable nota).
+      await deps.kv.set(`r:${id}`, t.resultUrl, IDS);
       return { http: 200, body: { status: "success", id, resultUrl: t.resultUrl, seconds } };
     }
     if (t.status === "failed") return { http: 200, body: { status: "failed", id, message: t.message || "That try-on didn't finish. Nothing was charged." } };
@@ -103,6 +105,18 @@ export async function pollTryon(id: string, deps: { kv: KV; api: Api; now?: () =
     const code = e instanceof ClothsyError ? e.code : "INTERNAL_ERROR";
     return fail(502, friendly(code), code);
   }
+}
+
+/** The finished image of one of our own try-ons, fetched server-side so the page can draw it on a canvas.
+ *  Only ids this server started are served, and only images: it is not an open proxy. */
+export async function resultImage(id: string, deps: { kv: KV; fetch?: typeof fetch }): Promise<{ data: Uint8Array; type: string } | null> {
+  const url = await deps.kv.get<string>(`r:${id}`);
+  if (!url || !/^https:\/\//.test(url)) return null;
+  const r = await (deps.fetch ?? fetch)(url);
+  const type = r.headers.get("content-type") || "";
+  if (!r.ok || !/^image\/(jpeg|png|webp)/.test(type)) return null;
+  const data = new Uint8Array(await r.arrayBuffer());
+  return data.byteLength <= 8 * 1024 * 1024 ? { data, type } : null;
 }
 
 /** Keeps the last 50 measured try-on times (server side, from start to first poll that saw success). */
