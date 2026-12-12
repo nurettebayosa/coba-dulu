@@ -1,4 +1,7 @@
-import type { Kind, Sizes } from "./lib/fit.ts";
+import type { Dim, Kind, Sizes } from "./lib/fit.ts";
+
+/** Where each size was measured on the photo: x1, y1, x2, y2 as percentages of its width and height. */
+export type Marks = Partial<Record<Dim, [number, number, number, number]>>;
 
 export type Piece = {
   id: string;
@@ -12,6 +15,7 @@ export type Piece = {
   /** Garment-only crop the try-on reads (built-in samples; seller crops are stored server-side). */
   tryonPhoto?: string;
   sizes: Sizes;
+  marks?: Marks;
   measuredWith: "a4" | "f4" | "typed";
   seller: { name: string; wa?: string };
   sample?: boolean;
@@ -19,12 +23,14 @@ export type Piece = {
 };
 
 // Built-in sample listings, so anyone can try the flow without a seller.
-// Photos are licensed stock; the sizes are typed for the sample and labelled as such.
+// Photos are licensed stock; the sizes are typed for the sample and labelled as such. The marks show
+// where each size is taken on these photos, placed by hand for the samples.
 export const SAMPLES: Piece[] = [
   {
     id: "sample-blazer", serial: "0417", title: "Grey cropped wool blazer", kind: "outer", price: 145000, stretch: false,
     condition: "Worn a few times. No marks, lining intact, one button.", photo: "/samples/blazer.jpg", tryonPhoto: "/samples/blazer-tryon.jpg",
     sizes: { chest: { cm: 53 }, shoulder: { cm: 44 }, length: { cm: 52 }, sleeve: { cm: 58 } },
+    marks: { chest: [30.5, 42, 66.5, 42], shoulder: [33, 18, 65, 17], length: [38, 14, 38, 72], sleeve: [65, 18, 91.5, 76] },
     measuredWith: "typed", seller: { name: "Sample seller" }, sample: true,
     credit: "Photo: Skylar Kang, Pexels",
   },
@@ -32,6 +38,7 @@ export const SAMPLES: Piece[] = [
     id: "sample-gingham", serial: "0418", title: "Gingham blouse with white collar", kind: "top", price: 85000, stretch: false,
     condition: "Like new. Cuffs and collar bright white.", photo: "/samples/gingham.jpg", tryonPhoto: "/samples/gingham-tryon.jpg",
     sizes: { chest: { cm: 47 }, shoulder: { cm: 38 }, length: { cm: 58 }, sleeve: { cm: 56 } },
+    marks: { chest: [29, 38, 70, 38], shoulder: [28, 21, 69, 19], length: [36, 16, 36, 89], sleeve: [69, 19, 96, 66] },
     measuredWith: "typed", seller: { name: "Sample seller" }, sample: true,
     credit: "Photo: Dhanjit Sharma, Pexels",
   },

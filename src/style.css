@@ -91,6 +91,35 @@ main { padding: var(--s4) var(--s4) var(--s8); outline: none; }
 .shot img { width: 100%; height: auto; max-height: 70vh; object-fit: contain; margin-inline: auto; }
 .shot figcaption, .cap { font-size: 0.8125rem; color: var(--ink-soft); }
 
+/* Where each size was taken: carbon-blue lines drawn over the photo, as if the seller ruled them in pen.
+   The photo sets the box; the lines use percentages of it, so they stay put at any size. */
+.marked { position: relative; width: fit-content; max-width: 100%; margin-inline: auto; }
+.marked img { max-height: 70vh; width: auto; max-width: 100%; }
+.marks { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none;
+  /* A thin paper halo keeps the ink readable on dark cloth as well as light. */
+  filter: drop-shadow(0 0 1px var(--white-ply)) drop-shadow(0 0 1.5px var(--white-ply)); }
+/* Stroke widths are in the 1000-wide viewBox: about 2 px on a phone, 3 px on a laptop. */
+.marks line { stroke: var(--carbon); stroke-width: 6; stroke-linecap: round; stroke-dasharray: var(--len) var(--len); stroke-dashoffset: var(--len); opacity: 0.6;
+  transition: opacity var(--hinge), stroke-width var(--hinge); }
+.marked.ready .marks line { animation: rule 520ms cubic-bezier(0.3, 0.7, 0.2, 1) forwards; animation-delay: calc(250ms + var(--i) * 140ms); }
+@keyframes rule { to { stroke-dashoffset: 0; } }
+.ends { position: absolute; inset: 0; pointer-events: none; }
+.ends i { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: var(--white-ply);
+  border: 2px solid var(--carbon); opacity: 0.55; transition: opacity var(--hinge), transform var(--hinge); }
+.ends b { position: absolute; transform: translate(-50%, -130%); font: 600 0.75rem/1 var(--mono); color: var(--white-ply);
+  background: var(--carbon); padding: 5px 7px; border-radius: 2px; white-space: nowrap; opacity: 0; transition: opacity var(--hinge); }
+.marked[data-on]:not([data-on=""]) line { opacity: 0.25; }
+.marked[data-on]:not([data-on=""]) .ends i { opacity: 0.18; }
+.marked[data-on="chest"] [data-dim="chest"], .marked[data-on="shoulder"] [data-dim="shoulder"], .marked[data-on="length"] [data-dim="length"],
+.marked[data-on="sleeve"] [data-dim="sleeve"], .marked[data-on="waist"] [data-dim="waist"], .marked[data-on="hip"] [data-dim="hip"],
+.marked[data-on="inseam"] [data-dim="inseam"] { opacity: 1; stroke-width: 10; }
+.dimbtn { all: unset; cursor: pointer; font-weight: 600; text-decoration: underline dotted var(--carbon); text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+.dimbtn:focus-visible { outline: 2px solid var(--carbon); outline-offset: 3px; }
+.dimbtn[aria-pressed="true"] { color: var(--carbon); text-decoration-style: solid; }
+.sizes tr.on td { color: var(--carbon-deep); font-weight: 700; }
+@media (pointer: coarse) { .dimbtn { padding-block: 12px; margin-block: -10px; } }
+@media (prefers-reduced-motion: reduce) { .marks line { animation: none; stroke-dashoffset: 0; } }
+
 /* ---------- carbon numbers: the measurement table ---------- */
 .sizes { width: 100%; border-collapse: collapse; margin-top: var(--s4); font-variant-numeric: tabular-nums; }
 .sizes th { text-align: left; font-weight: 600; padding: var(--s2) 0; font-size: 0.9375rem; }
@@ -252,4 +281,14 @@ main { padding: var(--s4) var(--s4) var(--s8); outline: none; }
 .stub:hover .stub-title { text-decoration: underline; text-underline-offset: 3px; }
 @media (min-width: 1100px) {
   .stack.spread > .samples { grid-column: 1 / -1; }
+}
+
+/* Wide but short (a phone on its side, a short split window): the photo and its facts sit side by side,
+   so the first screen shows the piece and its sizes together instead of only a photo. */
+@media (min-width: 640px) and (max-width: 1099px) and (max-height: 620px) and (orientation: landscape) {
+  .stack { --ply-w: min(100%, 920px); }
+  .lead:has(> .shot) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--s5); align-items: start; }
+  .lead:has(> .shot) > * { grid-column: 2; }
+  .lead:has(> .shot) > .shot { grid-column: 1; grid-row: 1 / span 8; margin: 0; position: sticky; top: calc(var(--s7) + var(--s3)); }
+  .lead:has(> .shot) .marked img { max-height: calc(100dvh - 120px); }
 }

@@ -3,7 +3,7 @@
 import { randomBytes } from "node:crypto";
 import type { KV } from "./kv.ts";
 import { imageType } from "./tryon.ts";
-import { SAMPLES, type Piece } from "../src/pieces.ts";
+import { SAMPLES, type Marks, type Piece } from "../src/pieces.ts";
 import { DIMS, type Dim, type Kind, type Sizes } from "../src/lib/fit.ts";
 
 const TTL = 90 * 86_400;
@@ -32,10 +32,17 @@ export function cleanPiece(raw: unknown): { ok: true; piece: Omit<Piece, "id" | 
   }
   if (Object.keys(sizes).length < 2) return { ok: false, message: "Measure at least two sizes." };
   const wa = str((r.seller as Record<string, unknown>)?.wa, 20).replace(/\D/g, "");
+  // Lines only for sizes that were measured, as four percentages inside the photo.
+  const marks: Marks = {};
+  const inMarks = (r.marks ?? {}) as Record<string, unknown>;
+  for (const d of Object.keys(sizes) as Dim[]) {
+    const m = inMarks[d];
+    if (Array.isArray(m) && m.length === 4 && m.every(n => typeof n === "number" && n >= 0 && n <= 100)) marks[d] = m.map(n => Math.round(n * 10) / 10) as [number, number, number, number];
+  }
   return {
     ok: true,
     piece: {
-      title, kind, price, sizes, stretch: r.stretch === true, condition: str(r.condition, 200),
+      title, kind, price, sizes, ...(Object.keys(marks).length ? { marks } : {}), stretch: r.stretch === true, condition: str(r.condition, 200),
       measuredWith: r.measuredWith === "a4" || r.measuredWith === "f4" ? r.measuredWith : "typed",
       seller: { name, ...(wa.length >= 8 && wa.length <= 15 ? { wa } : {}) },
     },

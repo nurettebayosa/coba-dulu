@@ -58,7 +58,7 @@ export function sellView(main: HTMLElement) {
   // How the sizes were taken. Only "a4" lets the listing say it was measured against paper.
   let mode: "a4" | "typed" = "a4";
   let paperUsed: "a4" | "f4" = "a4";
-  let where: { garment: Pt[]; paper: Pt[]; width: number; height: number } | undefined;
+  let where: { garment: Pt[]; paper: Pt[]; width: number; height: number; lines: Partial<Record<Dim, [Pt, Pt]>> } | undefined;
   const toggle = main.querySelector<HTMLButtonElement>("#s-typed")!;
   function startTool() {
     if (mode === "typed") {
@@ -113,6 +113,8 @@ export function sellView(main: HTMLElement) {
     body.append("piece", JSON.stringify({
       title: v("#f-title"), kind, price, stretch: main.querySelector<HTMLInputElement>("#f-stretch")!.checked,
       condition: v("#f-cond"), sizes, measuredWith: mode === "typed" ? "typed" : paperUsed,
+      // Where each size was taken, so buyers see the lines on the photo.
+      marks: mode === "a4" && where ? Object.fromEntries(Object.entries(where.lines).map(([d, l]) => [d, [l![0].x / where!.width * 100, l![0].y / where!.height * 100, l![1].x / where!.width * 100, l![1].y / where!.height * 100]])) : undefined,
       seller: { name: v("#f-name"), wa: v("#f-wa") || undefined },
     }));
     const r = await fetch("/api/pieces", { method: "POST", body });

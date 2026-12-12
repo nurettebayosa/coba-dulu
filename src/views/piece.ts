@@ -22,12 +22,12 @@ export async function pieceView(main: HTMLElement, id: string) {
   main.innerHTML = `
   <div class="stack spread">
     <section class="ply torn lead" aria-labelledby="pc-title">
-      <figure class="shot"><img src="${esc(piece.photo)}" alt="${esc(piece.title)}, laid flat" width="1200" height="1500" /></figure>
+      <figure class="shot"><div class="marked"><img src="${esc(piece.photo)}" alt="${esc(piece.title)}, laid flat" />${marksLayer(piece)}</div></figure>
       <h1 id="pc-title">${esc(piece.title)}</h1>
       <div class="meta"><span class="price">${formatPrice(piece.price)}</span><span>${KIND[piece.kind]}</span>${piece.stretch ? "<span>Stretchy fabric</span>" : ""}<span>Sold by ${esc(piece.seller.name)}</span></div>
       ${piece.condition ? `<p class="lede">${esc(piece.condition)}</p>` : ""}
       <table class="sizes"><caption class="sr">Measurements of this piece, laid flat</caption><tbody>
-        ${dims.map(d => piece.sizes[d] ? `<tr><th scope="row">${LABEL[d]}</th><td>${piece.sizes[d]!.cm.toFixed(1)}${piece.sizes[d]!.err ? `<span class="pm">±${piece.sizes[d]!.err}</span>` : ""} cm</td></tr>` : "").join("")}
+        ${dims.map(d => piece.sizes[d] ? `<tr data-dim="${d}"><th scope="row">${piece.marks?.[d] ? `<button type="button" class="dimbtn" data-dim="${d}" aria-pressed="false">${LABEL[d]}</button>` : LABEL[d]}</th><td>${piece.sizes[d]!.cm.toFixed(1)}${piece.sizes[d]!.err ? `<span class="pm">±${piece.sizes[d]!.err}</span>` : ""} cm</td></tr>` : "").join("")}
       </tbody></table>
       <p class="how">${piece.measuredWith === "typed" ? "Measured flat by the seller and typed in." : `Measured flat from the seller's photo, against a sheet of ${piece.measuredWith === "f4" ? "F4" : "A4"} paper.`}${piece.sample ? ` This is a sample listing. ${piece.credit ? esc(piece.credit) + "." : ""}` : ""}</p>
       <div class="actions two"><a class="btn" href="#fit">Check the fit</a><a class="btn ghost" href="#try">Try it on</a></div>
@@ -52,6 +52,35 @@ export async function pieceView(main: HTMLElement, id: string) {
       <div id="tryon-out" aria-live="polite"></div>
     </section>
   </div>`;
+
+  // ---------- marks: a size row and its line on the photo light up together ----------
+  const marked = main.querySelector<HTMLElement>(".marked");
+  if (marked && piece.marks) {
+    // Lay the lines out in the photo's own proportions once it has loaded, so strokes keep their width.
+    const img = marked.querySelector("img")!, svg = marked.querySelector<SVGSVGElement>("svg")!;
+    const place = () => {
+      const h = 1000 * img.naturalHeight / img.naturalWidth;
+      svg.setAttribute("viewBox", `0 0 1000 ${h}`);
+      svg.querySelectorAll<SVGLineElement>("line").forEach(l => {
+        const [x1, y1, x2, y2] = l.dataset.p!.split(" ").map(Number);
+        l.setAttribute("x1", String(x1 * 10)); l.setAttribute("y1", String(y1 * h / 100));
+        l.setAttribute("x2", String(x2 * 10)); l.setAttribute("y2", String(y2 * h / 100));
+        l.style.setProperty("--len", String(Math.ceil(l.getTotalLength())));
+      });
+      marked.classList.add("ready");
+    };
+    if (img.complete && img.naturalWidth) place(); else img.addEventListener("load", place, { once: true });
+    const show = (d: string | null) => {
+      marked.dataset.on = d ?? "";
+      main.querySelectorAll<HTMLButtonElement>(".dimbtn").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.dim === d)));
+      main.querySelectorAll<HTMLElement>(".sizes tr[data-dim]").forEach(r => r.classList.toggle("on", r.dataset.dim === d));
+    };
+    main.querySelectorAll<HTMLButtonElement>(".dimbtn").forEach(b => {
+      b.addEventListener("click", () => show(b.dataset.dim!));
+      b.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") show(b.dataset.dim!); });
+      b.addEventListener("focus", () => show(b.dataset.dim!));
+    });
+  }
 
   // ---------- fit ----------
   const mine = main.querySelector<HTMLElement>("#mine")!;
@@ -167,6 +196,18 @@ export async function pieceView(main: HTMLElement, id: string) {
 
   if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
   void toast;
+}
+
+// Lines over the photo where each size was taken. Percent coordinates, so they sit right at any size.
+function marksLayer(piece: Piece) {
+  const m = piece.marks;
+  if (!m) return "";
+  const ds = (Object.keys(m) as Dim[]).filter(d => piece.sizes[d]);
+  if (!ds.length) return "";
+  const lines = ds.map((d, i) => { const [x1, y1, x2, y2] = m[d]!; return `<line data-dim="${d}" data-p="${x1} ${y1} ${x2} ${y2}" style="--i:${i}" />`; }).join("");
+  const ends = ds.map(d => { const [x1, y1, x2, y2] = m[d]!; return `<i data-dim="${d}" style="left:${x1}%;top:${y1}%"></i><i data-dim="${d}" style="left:${x2}%;top:${y2}%"></i>`; }).join("");
+  const tags = ds.map(d => { const [x1, y1, x2, y2] = m[d]!; return `<b data-dim="${d}" style="left:${(x1 + x2) / 2}%;top:${(y1 + y2) / 2}%">${LABEL[d]} ${piece.sizes[d]!.cm.toFixed(1)} cm</b>`; }).join("");
+  return `<svg class="marks" aria-hidden="true">${lines}</svg><div class="ends" aria-hidden="true">${ends}${tags}</div>`;
 }
 
 function stampWord(v: FitResult["verdict"]) {
