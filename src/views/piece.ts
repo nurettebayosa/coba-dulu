@@ -4,17 +4,17 @@ import { measureTool } from "../ui/measureTool.ts";
 import { checkPhoto, runTryon, shrink, poseOverlay, warmPose, isPoseReady } from "../tryon.ts";
 import { esc, toast } from "../util.ts";
 import { attachMarks, marksLayer } from "../ui/marks.ts";
-import { notaImage, reveal } from "../ui/nota.ts";
+import { mirrorCard, reveal } from "../ui/mirror.ts";
 
 const LABEL: Record<Dim, string> = { chest: "Chest", waist: "Waist", hip: "Hips", shoulder: "Shoulders", sleeve: "Sleeve", length: "Length", inseam: "Inseam" };
 const KIND: Record<Piece["kind"], string> = { top: "Top", outer: "Jacket", dress: "Dress", bottom: "Trousers", skirt: "Skirt" };
 const OWN: Record<Piece["kind"], string> = { top: "tops", outer: "jackets", dress: "dresses", bottom: "trousers", skirt: "skirts" };
 
 export async function pieceView(main: HTMLElement, id: string) {
-  main.innerHTML = `<div class="stack"><section class="ply torn"><p class="lede">Opening the piece…</p></section></div>`;
+  main.innerHTML = `<div class="stack"><section class="room"><p class="lede">Opening the piece…</p></section></div>`;
   const piece = await loadPiece(id);
   if (!piece) {
-    main.innerHTML = `<div class="stack"><section class="ply torn"><h1>This piece isn't here</h1><p class="lede">The link may be mistyped, or the seller has taken the piece down. Ask the seller for the link again.</p><div class="actions"><a class="btn" href="/" data-link>Go to Coba Dulu</a></div></section></div>`;
+    main.innerHTML = `<div class="stack"><section class="room"><h1>This piece isn't here</h1><p class="lede">The link may be mistyped, or the seller has taken the piece down. Ask the seller for the link again.</p><div class="actions"><a class="btn" href="/" data-link>Go to Coba Dulu</a></div></section></div>`;
     return;
   }
   document.getElementById("serial")!.textContent = `No. ${piece.serial}`;
@@ -23,7 +23,7 @@ export async function pieceView(main: HTMLElement, id: string) {
 
   main.innerHTML = `
   <div class="stack spread">
-    <section class="ply torn lead" aria-labelledby="pc-title">
+    <section class="room lead" aria-labelledby="pc-title">
       <figure class="shot"><div class="marked"><img src="${esc(piece.photo)}" alt="${esc(piece.title)}, laid flat" />${marksLayer(piece)}</div></figure>
       <h1 id="pc-title">${esc(piece.title)}</h1>
       <div class="meta"><span class="price">${formatPrice(piece.price)}</span><span>${KIND[piece.kind]}</span>${piece.stretch ? "<span>Stretchy fabric</span>" : ""}<span>Sold by ${esc(piece.seller.name)}</span></div>
@@ -35,7 +35,7 @@ export async function pieceView(main: HTMLElement, id: string) {
       <div class="actions two"><a class="btn" href="#fit">Check the fit</a><a class="btn ghost" href="#try">Try it on</a></div>
     </section>
 
-    <section class="ply pink under" id="fit" aria-labelledby="fit-title">
+    <section class="room" id="fit" aria-labelledby="fit-title">
       <h2 id="fit-title">Compare with a piece you love</h2>
       <p class="lede">Lay one of your own ${OWN[piece.kind]} flat, one that fits you the way you like, and measure it the same way. Your numbers stay on this phone.</p>
       <div class="seg two section-gap" role="group" aria-label="How to enter your measurements">
@@ -46,7 +46,7 @@ export async function pieceView(main: HTMLElement, id: string) {
       <div id="fit-out" aria-live="polite"></div>
     </section>
 
-    <section class="ply under" id="try" aria-labelledby="try-title">
+    <section class="room" id="try" aria-labelledby="try-title">
       <h2 id="try-title">See it on you</h2>
       <p class="lede">Use a photo of yourself standing, facing the camera, ${piece.kind === "bottom" || piece.kind === "skirt" ? "from head to feet" : piece.kind === "dress" ? "head to toe if you can, at least down to the knees" : "head to toe if you can, at least to below the hips"}. We check it before the try-on starts.</p>
       <div class="actions"><label class="btn ghost" for="photo">Choose or take a photo</label><input id="photo" class="sr" type="file" accept="image/jpeg,image/png,image/heic,image/webp" /></div>
@@ -84,7 +84,7 @@ export async function pieceView(main: HTMLElement, id: string) {
     const stop = r.verdict === "too-small" || r.verdict === "too-big";
     const span = Math.max(6, ...r.dims.map(d => Math.abs(d.diff)));
     out.innerHTML = `
-      <div class="verdict"><span class="stamp ${stop ? "stop" : ""} ${last?.verdict !== r.verdict ? "thump" : ""}">${stampWord(r.verdict)}</span><p>${esc(r.headline)}</p></div>
+      <div class="verdict"><span class="hangtag ${stop ? "stop" : ""} ${last?.verdict !== r.verdict ? "swing" : ""}">${verdictWord(r.verdict)}</span><p>${esc(r.headline)}</p></div>
       <div class="compare" role="table" aria-label="This piece compared with yours">
         <div class="head" role="row"><span role="columnheader">This piece</span><span role="columnheader">Difference</span><span role="columnheader">Yours</span></div>
         ${r.dims.map(d => {
@@ -173,21 +173,21 @@ export async function pieceView(main: HTMLElement, id: string) {
       const secs = tryOut.querySelector<HTMLElement>("#secs")!;
       const res = await runTryon(shrunk.blob, piece.id, s => { secs.textContent = `${s.toFixed(1)} s`; });
       if (res.status === "success") {
-        const stamp = last && last.dims.length ? stampWord(last.verdict) : null;
-        tryOut.innerHTML = `<div class="result nota section-gap">
-          <figure><div class="reveal-host"></div><figcaption class="cap">AI-generated try-on by Clothsy AI. The real fit, colour and drape may differ.</figcaption></figure>
-          <div class="nota-foot">${stamp ? `<span class="stamp thump ${last!.verdict === "too-small" || last!.verdict === "too-big" ? "stop" : ""}">${stamp}</span>` : ""}
+        const verdict = last && last.dims.length ? verdictWord(last.verdict) : null;
+        tryOut.innerHTML = `<div class="result section-gap">
+          <figure class="mirror"><div class="reveal-host"></div><figcaption class="plate">AI-generated try-on by Clothsy AI. The real fit, colour and drape may differ.</figcaption></figure>
+          <div class="mirror-foot">${verdict ? `<span class="hangtag swing ${last!.verdict === "too-small" || last!.verdict === "too-big" ? "stop" : ""}">${verdict}</span>` : ""}
             <p class="took"><span class="secs">${res.seconds.toFixed(1)} s</span> from your tap to this picture</p></div>
-          <div class="actions">${waLink(piece, last)}<button class="btn ghost" type="button" id="send-nota">Send this as a picture</button></div>
+          <div class="actions">${waLink(piece, last)}<button class="btn ghost" type="button" id="send-card">Send this as a picture</button></div>
           <p class="how">The try-on link works for 24 hours. Saving the picture keeps it on your phone.</p></div>`;
         reveal(tryOut.querySelector<HTMLElement>(".reveal-host")!, preview, res.resultUrl, `AI-generated preview of you wearing the ${piece.title}`);
-        const send = tryOut.querySelector<HTMLButtonElement>("#send-nota")!;
+        const send = tryOut.querySelector<HTMLButtonElement>("#send-card")!;
         send.addEventListener("click", async () => {
           send.disabled = true; send.textContent = "Making the picture…";
           try {
             const r = await fetch(`/api/result/${encodeURIComponent(res.id ?? "")}`);
             if (!r.ok) throw new Error("result");
-            const blob = await notaImage(await r.blob(), { piece, fit: last && last.dims.length ? last : null, stamp, seconds: res.seconds, link: `${location.origin}/p/${piece.id}` });
+            const blob = await mirrorCard(await r.blob(), { piece, fit: last && last.dims.length ? last : null, verdict, seconds: res.seconds, link: `${location.origin}/p/${piece.id}` });
             const file = new File([blob], `coba-dulu-${piece.serial}.jpg`, { type: "image/jpeg" });
             if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], text: `${piece.title}: ${location.origin}/p/${piece.id}` }).catch(() => {});
             else { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); }
@@ -207,7 +207,7 @@ export async function pieceView(main: HTMLElement, id: string) {
   void toast;
 }
 
-function stampWord(v: FitResult["verdict"]) {
+function verdictWord(v: FitResult["verdict"]) {
   return { fits: "Fits", "fits-roomy": "Roomy fit", "fits-snug": "Snug fit", check: "Check", "too-small": "Too small", "too-big": "Too big" }[v];
 }
 

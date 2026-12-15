@@ -17,7 +17,7 @@ export function sellView(main: HTMLElement) {
 
   main.innerHTML = `
   <div class="stack">
-    <section class="ply torn" aria-labelledby="s-title">
+    <section class="room" aria-labelledby="s-title">
       <h1 id="s-title">List a piece</h1>
       <p class="lede">Lay the piece flat with a sheet of A4 or F4 paper beside it, take one photo from straight above, and tap to measure. Buyers get a link to check the fit and try it on.</p>
       <div class="field section-gap"><span class="legend" id="k-l">What is it?</span>
@@ -27,7 +27,7 @@ export function sellView(main: HTMLElement) {
       <p class="how"><button class="linkish" type="button" id="s-typed">No paper? Type the measurements instead</button></p>
       <div id="s-typed-form"></div>
     </section>
-    <section class="ply pink under" aria-labelledby="d-title">
+    <section class="room" aria-labelledby="d-title">
       <h2 id="d-title">About the piece</h2>
       <form id="s-form" class="section-gap" novalidate style="display:grid;gap:var(--s4)">
         <div class="field"><label for="f-title">Name</label><input class="input text" id="f-title" required maxlength="80" placeholder="Washed denim trucker jacket" /><span class="hint">Say what it is: it helps the try-on place it right.</span></div>
@@ -123,7 +123,7 @@ export function sellView(main: HTMLElement) {
     if (!r.ok) { say.textContent = res.message || "Couldn't make the link. Try again."; return; }
     const url = `${location.origin}/p/${res.id}`;
     const caption = [v("#f-title"), ...DIMS[kind].filter(d => sizes[d]).map(d => `${LABEL[d]} ${sizes[d]!.cm.toFixed(0)} cm`), `Check the fit and try it on: ${url}`].join("\n");
-    main.querySelector("#s-done")!.innerHTML = `<section class="ply under torn" aria-labelledby="ok-title"><span class="stamp thump">Listed</span>
+    main.querySelector("#s-done")!.innerHTML = `<section class="room" aria-labelledby="ok-title"><span class="hangtag swing">On the rail</span>
       <h2 id="ok-title" class="section-gap">Your link is ready</h2><p class="lede"><a href="/p/${esc(res.id)}" data-link>${esc(url)}</a></p>
       <div class="actions two"><button class="btn" type="button" id="cp-link">Copy the link</button><button class="btn ghost" type="button" id="cp-cap">Copy a caption</button></div></section>`;
     main.querySelector("#cp-link")!.addEventListener("click", () => navigator.clipboard.writeText(url).then(() => toast("Link copied")));

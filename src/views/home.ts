@@ -1,71 +1,76 @@
-import { SAMPLES, formatPrice } from "../pieces.ts";
+import { SAMPLES, formatPrice, mySizes, type Piece } from "../pieces.ts";
 import { esc } from "../util.ts";
 import { compareFit, type Sizes } from "../lib/fit.ts";
 import { attachMarks, LABEL, marksLayer } from "../ui/marks.ts";
 
-// The opening demo is the product working, not a description of it: the sample blazer with its measuring
-// lines, an example of the visitor's own jacket on the pink copy, and the stamp our fit rules give them.
+// The opening demo is the product working, not a description of it: the sample blazer in the fitting-room
+// mirror with tailor's tape along each size, its hangtag, and a tape of the visitor's own jacket against it.
 const DEMO = SAMPLES[0];
 const EXAMPLE_YOURS: Sizes = { chest: { cm: 52.5 }, shoulder: { cm: 43.5 }, length: { cm: 53 }, sleeve: { cm: 58.5 } };
-const STAMP: Record<string, string> = { fits: "Fits", "fits-roomy": "Roomy fit", "fits-snug": "Snug fit", check: "Check", "too-small": "Too small", "too-big": "Too big" };
+const VERDICT: Record<string, string> = { fits: "Fits", "fits-roomy": "Roomy fit", "fits-snug": "Snug fit", check: "Check", "too-small": "Too small", "too-big": "Too big" };
 
 export function homeView(main: HTMLElement) {
   const fit = compareFit(DEMO.kind, DEMO.sizes, EXAMPLE_YOURS, { stretch: DEMO.stretch });
-  const word = STAMP[fit.verdict];
+  const word = VERDICT[fit.verdict];
   document.title = "Coba Dulu: try second-hand clothes on before you buy";
   main.innerHTML = `
   <div class="stack spread home">
-    <section class="ply torn lead hero" aria-labelledby="h-title">
+    <section class="lead hero" aria-labelledby="h-title">
       <div class="hero-copy">
-        <h1 id="h-title">Try the <span class="nowrap">one-of-a-kind</span> piece on before you pay for it</h1>
-        <p class="lede">Second-hand clothes come in one size: the one in the photo. Coba Dulu measures the piece from the seller's photo, checks it against a garment you already love, and shows it on your own photo.</p>
+        <h1 id="h-title"><span class="wordmark">Coba Dulu</span><span class="rule-tape" aria-hidden="true"></span><span class="promise">Try the <span class="nowrap">one-of-a-kind</span> piece on <em>before you pay</em></span></h1>
+        <p class="lede">Second-hand clothes come in one size: the one in the photo. Coba Dulu (Indonesian for “try it first”) measures the piece from the seller's photo, holds it against a garment you already love, and shows it on your own photo.</p>
         <div class="actions"><a class="btn" href="/p/${DEMO.id}" data-link>Try on the sample blazer</a><a class="btn ghost" href="/sell" data-link>List a piece you're selling</a></div>
       </div>
-      <div class="demo" role="img" aria-label="${esc(`Example: the ${DEMO.title.toLowerCase()} measured on its photo, compared with your own jacket, stamped ${word}`)}">
-        <figure class="demo-piece"><div class="marked">
+      <div class="demo" role="img" aria-label="${esc(`Example: the ${DEMO.title.toLowerCase()} measured on its photo and held against your own jacket: ${word}`)}">
+        <figure class="mirror demo-mirror"><div class="glass"><div class="marked">
           <img src="${DEMO.photo}" alt="" width="1600" height="1060" />${marksLayer(DEMO)}</div>
-          <figcaption><span class="stub-no">No. ${DEMO.serial}</span> <span class="t">${esc(DEMO.title)}</span></figcaption>
+          <span class="curtain l" aria-hidden="true"></span><span class="curtain r" aria-hidden="true"></span></div>
         </figure>
-        <div class="demo-yours" aria-hidden="true">
-          <p class="demo-yours-h">Your favourite jacket</p>
-          <table><tbody>${fit.dims.map(d => `<tr><th>${LABEL[d.dim]}</th><td>${d.mine.toFixed(1)}</td><td class="${d.diff > 0 ? "up" : d.diff < 0 ? "down" : ""}">${d.diff > 0 ? "+" : ""}${d.diff.toFixed(1)}</td></tr>`).join("")}</tbody></table>
-        </div>
-        <span class="stamp demo-stamp" aria-hidden="true">${word}</span>
+        <div class="hangtag demo-tag" aria-hidden="true"><span class="tag-no">No. ${DEMO.serial}</span><span class="tag-title">${esc(DEMO.title)}</span><span class="tag-price">${formatPrice(DEMO.price)}</span><span class="tag-verdict">${word}</span></div>
+        <div class="tape-strip" aria-hidden="true"><span class="tape-h">vs your favourite jacket</span>${fit.dims.map(d => `<span class="reading"><b>${LABEL[d.dim]}</b> ${d.diff > 0 ? "+" : d.diff < 0 ? "−" : "±"}${Math.abs(d.diff).toFixed(1)}</span>`).join("")}</div>
       </div>
     </section>
-    <section class="ply pink under" aria-labelledby="h-how">
-      <h2 id="h-how">On every listing</h2>
-      <table class="sizes"><tbody>
-        <tr><th scope="row">Measured from the photo</th><td class="word">A4 or F4 paper as the ruler</td></tr>
-        <tr><th scope="row">Compared with your own</th><td class="word">chest, length, sleeves</td></tr>
-        <tr><th scope="row">Tried on you</th><td class="word" id="h-lat">Clothsy AI, timed on screen</td></tr>
-        <tr><th scope="row">Sent to the seller</th><td class="word">WhatsApp</td></tr>
-      </tbody></table>
+    <section class="room ways" aria-labelledby="h-how">
+      <h2 id="h-how">In every fitting room</h2>
+      <ol class="ways-list">
+        <li><span class="n">1</span><b>Measured from the photo</b><span>A4 or F4 paper beside the piece is the ruler.</span></li>
+        <li><span class="n">2</span><b>Held against your own</b><span>Chest, length and sleeves, against a garment that already fits you.</span></li>
+        <li><span class="n">3</span><b>Tried on you</b><span id="h-lat">By Clothsy AI, timed on screen.</span></li>
+        <li><span class="n">4</span><b>Sent to the seller</b><span>One tap to WhatsApp, with the numbers.</span></li>
+      </ol>
       <p class="how">No account needed. Your photo is only sent for the try-on you ask for. <a href="/privacy" data-link>How photos are used</a></p>
     </section>
-    <section class="samples" aria-labelledby="h-samples">
-      <h2 id="h-samples">Sample pieces to try</h2>
-      <ul>${SAMPLES.map(p => `<li><a class="stub" href="/p/${p.id}" data-link>
-        <img src="${p.photo}" alt="" loading="lazy" />
-        <span class="stub-no">No. ${p.serial}</span>
-        <span class="stub-title">${esc(p.title)}</span>
-        <span class="stub-meta"><span class="price">${formatPrice(p.price)}</span><span>Chest ${p.sizes.chest?.cm.toFixed(0)} cm</span></span>
-      </a></li>`).join("")}</ul>
+    <section class="rail" aria-labelledby="h-samples">
+      <h2 id="h-samples">On the rail</h2>
+      <p class="rail-note">${SAMPLES.some(p => Object.keys(mySizes(p.kind)).length) ? "Each piece against the garment you saved on this phone." : "Save a garment you love on any piece, and every card here shows how it compares."}</p>
+      <ul>${SAMPLES.map(p => `<li class="rack-card">
+        <a class="rack-link" href="/p/${p.id}" data-link>
+          <span class="rack-photo"><img src="${p.photo}" alt="" loading="lazy" /></span>
+          <span class="rack-title">${esc(p.title)}</span>
+        </a>
+        <span class="hangtag mini" aria-hidden="true"><span class="tag-price">${formatPrice(p.price)}</span><span class="tag-no">No. ${p.serial}</span></span>
+        <span class="rack-vs">${vsYours(p)}</span>
+        <a class="rack-try" href="/p/${p.id}#try" data-link aria-label="Try on the ${esc(p.title.toLowerCase())}">Try on</a>
+      </li>`).join("")}</ul>
     </section>
   </div>`;
   demoTour(main.querySelector<HTMLElement>(".demo")!);
   // Real numbers only: the median shows once there are enough measured try-ons to mean something.
   fetch("/api/health").then(r => r.json()).then((h: { latency?: { runs: number; medianSeconds: number | null } }) => {
     const l = h.latency;
-    if (l && l.runs >= 5 && l.medianSeconds) main.querySelector("#h-lat")!.textContent = `Clothsy AI, median ${l.medianSeconds.toFixed(0)} s over the last ${l.runs}`;
+    if (l && l.runs >= 5 && l.medianSeconds) main.querySelector("#h-lat")!.textContent = `By Clothsy AI: median ${l.medianSeconds.toFixed(0)} s over the last ${l.runs} try-ons.`;
   }).catch(() => {});
 }
 
-// After the lines are drawn and the stamp lands, light one size at a time, as a seller would point at them.
+// After the curtain opens and the tapes are laid, light one size at a time, as a seller would point at them.
 // Stops when the page is hidden or the visitor prefers less motion.
 function demoTour(demo: HTMLElement) {
   const marked = demo.querySelector<HTMLElement>(".marked")!;
   const light = attachMarks(marked);
+  // The curtain parts once the blazer's photo is there to be seen.
+  const img = marked.querySelector("img")!;
+  const open = () => requestAnimationFrame(() => demo.classList.add("open"));
+  if (img.complete && img.naturalWidth) open(); else { img.addEventListener("load", open, { once: true }); img.addEventListener("error", open, { once: true }); }
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const dims = Object.keys(DEMO.marks ?? {});
   let i = 0;
@@ -76,4 +81,14 @@ function demoTour(demo: HTMLElement) {
   };
   const timer = setInterval(step, 2200);
   setTimeout(step, 2000);
+}
+
+// The card's line under the photo: against the buyer's saved garment when there is one, else the chest size.
+function vsYours(p: Piece) {
+  const mine = mySizes(p.kind);
+  if (!Object.keys(mine).length) return `Chest ${p.sizes.chest?.cm.toFixed(0) ?? "?"} cm`;
+  const r = compareFit(p.kind, p.sizes, mine, { stretch: p.stretch });
+  const d = [...r.dims].sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff))[0];
+  if (!d) return `Chest ${p.sizes.chest?.cm.toFixed(0) ?? "?"} cm`;
+  return `<b>${VERDICT[r.verdict]}</b> · ${LABEL[d.dim].toLowerCase()} ${d.diff > 0 ? "+" : d.diff < 0 ? "−" : "±"}${Math.abs(d.diff).toFixed(1)} cm vs yours`;
 }

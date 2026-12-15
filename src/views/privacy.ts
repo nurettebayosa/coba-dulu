@@ -1,7 +1,7 @@
 export function privacyView(main: HTMLElement) {
   document.title = "How photos are used: Coba Dulu";
   main.innerHTML = `
-  <div class="stack"><section class="ply torn" aria-labelledby="pv-title">
+  <div class="stack"><section class="room" aria-labelledby="pv-title">
     <h1 id="pv-title">How your photo is used</h1>
     <p class="lede">Your photo is checked on your phone first. It only leaves your phone when you tick the box and ask for a try-on.</p>
     <table class="sizes"><tbody>

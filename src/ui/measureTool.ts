@@ -67,28 +67,29 @@ export function measureTool({ host, image, kind, onChange }: Opts) {
   function draw() {
     ctx.drawImage(image, 0, 0, cv.width, cv.height);
     const lw = Math.max(2, cv.width / 400), r = Math.max(7, cv.width / 90);
-    ctx.lineWidth = lw; ctx.font = `600 ${Math.round(cv.width / 32)}px "Geist Mono Variable", monospace`;
+    ctx.lineWidth = lw; ctx.font = `600 ${Math.round(cv.width / 32)}px "Hanken Grotesk Variable", system-ui, sans-serif`;
     if (paper.length) {
       ctx.beginPath();
       paper.forEach((p, i) => (i ? ctx.lineTo(p.x * k, p.y * k) : ctx.moveTo(p.x * k, p.y * k)));
       if (paper.length === 4) ctx.closePath();
-      ctx.strokeStyle = "#f3e39a"; ctx.stroke();
-      if (paper.length === 4) { ctx.fillStyle = "rgba(243,227,154,.25)"; ctx.fill(); }
+      ctx.strokeStyle = "#fffdf9"; ctx.setLineDash([lw * 3, lw * 2]); ctx.stroke(); ctx.setLineDash([]);
+      if (paper.length === 4) { ctx.fillStyle = "rgba(255,253,249,.22)"; ctx.fill(); }
     }
-    for (const p of paper) dot(p, "#f3e39a", r);
+    for (const p of paper) dot(p, "#3a1d38", r);
     const s = sizes();
     const pending: { t: string; a: Pt; b: Pt }[] = [];
     for (const d of dims) {
       const l = lines[d]; if (!l?.length) continue;
-      ctx.strokeStyle = "#2b3990";
       if (l.length === 2) {
         ctx.beginPath(); ctx.moveTo(l[0].x * k, l[0].y * k); ctx.lineTo(l[1].x * k, l[1].y * k);
-        ctx.lineWidth = lw * 3; ctx.strokeStyle = "rgba(251,250,245,.9)"; ctx.stroke();
-        ctx.lineWidth = lw * 1.5; ctx.strokeStyle = "#2b3990"; ctx.stroke(); ctx.lineWidth = lw;
+        // A tailor's tape: a dark edge, the yellow tape, then its cm ticks.
+        ctx.lineWidth = lw * 4.4; ctx.strokeStyle = "rgba(26,20,24,.55)"; ctx.stroke();
+        ctx.lineWidth = lw * 3.6; ctx.strokeStyle = "#f2c230"; ctx.stroke();
+        ctx.lineWidth = lw * 1.6; ctx.strokeStyle = "#1a1418"; ctx.setLineDash([lw * 0.5, lw * 1.6]); ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = lw;
         const m = s[d];
         if (m) pending.push({ t: `${m.cm.toFixed(1)} cm`, a: l[0], b: l[1] });
       }
-      for (const p of l) dot(p, "#2b3990", r);
+      for (const p of l) dot(p, "#1a1418", r);
     }
     // Labels last, on top. Each slides along its own line until it clears the ones already placed.
     const placed: { x0: number; y0: number; x1: number; y1: number }[] = [];
@@ -109,13 +110,13 @@ export function measureTool({ host, image, kind, onChange }: Opts) {
     return { pad, w: ctx.measureText(t).width + pad * 2, h: cv.width / 22 };
   }
   function dot(p: Pt, c: string, r: number) {
-    ctx.beginPath(); ctx.arc(p.x * k, p.y * k, r, 0, Math.PI * 2); ctx.fillStyle = "rgba(251,250,245,.95)"; ctx.fill();
+    ctx.beginPath(); ctx.arc(p.x * k, p.y * k, r, 0, Math.PI * 2); ctx.fillStyle = "#f2c230"; ctx.fill();
     ctx.beginPath(); ctx.arc(p.x * k, p.y * k, r * 0.55, 0, Math.PI * 2); ctx.fillStyle = c; ctx.fill();
   }
   function label(t: string, x: number, y: number) {
     const { pad, w, h } = labelSize(t);
-    ctx.fillStyle = "#2b3990"; ctx.fillRect(x - w / 2, y - h - pad, w, h);
-    ctx.fillStyle = "#fbfaf5"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(t, x, y - h / 2 - pad);
+    ctx.fillStyle = "#f2c230"; ctx.fillRect(x - w / 2, y - h - pad, w, h);
+    ctx.fillStyle = "#1a1418"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(t, x, y - h / 2 - pad);
   }
 
   function render() {
@@ -154,7 +155,7 @@ export function measureTool({ host, image, kind, onChange }: Opts) {
     const zoom = 2.5, src = (112 / zoom) * (W / b.width);
     lctx.clearRect(0, 0, 224, 224);
     lctx.drawImage(cv, (p.x - src / 2) * k, (p.y - src / 2) * k, src * k, src * k, 0, 0, 224, 224);
-    lctx.strokeStyle = "#2b3990"; lctx.lineWidth = 2;
+    lctx.strokeStyle = "#f2c230"; lctx.lineWidth = 2;
     lctx.beginPath(); lctx.moveTo(112, 92); lctx.lineTo(112, 132); lctx.moveTo(92, 112); lctx.lineTo(132, 112); lctx.stroke();
   }
   // A tap on an existing point (no drag) places a new point snapped to it: the sleeve starts

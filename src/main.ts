@@ -21,7 +21,11 @@ document.addEventListener("click", e => {
   if (!a || e.metaKey || e.ctrlKey || a.target) return;
   e.preventDefault();
   history.pushState(null, "", a.getAttribute("href")!);
-  route().then(() => { window.scrollTo(0, 0); main.focus({ preventScroll: true }); });
+  route().then(() => {
+    const target = location.hash ? document.querySelector(location.hash) : null;
+    if (target) target.scrollIntoView(); else window.scrollTo(0, 0);
+    main.focus({ preventScroll: true });
+  });
 });
 addEventListener("popstate", () => void route());
 void route();

@@ -1,4 +1,4 @@
-// Lines over a garment photo where each size was taken, drawn as if the seller ruled them in pen.
+// Tailor's tape laid over a garment photo along each size that was taken: a yellow tape with its cm ticks.
 // Shared by the listing page and the home page's demo. Coordinates are percentages of the photo.
 
 import type { Dim } from "../lib/fit.ts";
@@ -12,13 +12,14 @@ export function marksLayer(piece: Piece): string {
   if (!m) return "";
   const ds = (Object.keys(m) as Dim[]).filter(d => piece.sizes[d]);
   if (!ds.length) return "";
-  const lines = ds.map((d, i) => { const [x1, y1, x2, y2] = m[d]!; return `<line data-dim="${d}" data-p="${x1} ${y1} ${x2} ${y2}" style="--i:${i}" />`; }).join("");
+  const lines = ds.map((d, i) => { const [x1, y1, x2, y2] = m[d]!; const p = `${x1} ${y1} ${x2} ${y2}`;
+    return `<g data-dim="${d}" style="--i:${i}"><line class="tape" data-p="${p}" /><line class="ticks" data-p="${p}" /></g>`; }).join("");
   const ends = ds.map(d => { const [x1, y1, x2, y2] = m[d]!; return `<i data-dim="${d}" style="left:${x1}%;top:${y1}%"></i><i data-dim="${d}" style="left:${x2}%;top:${y2}%"></i>`; }).join("");
   const tags = ds.map(d => { const [x1, y1, x2, y2] = m[d]!; return `<b data-dim="${d}" style="left:${(x1 + x2) / 2}%;top:${(y1 + y2) / 2}%">${LABEL[d]} ${piece.sizes[d]!.cm.toFixed(1)} cm</b>`; }).join("");
   return `<svg class="marks" aria-hidden="true">${lines}</svg><div class="ends" aria-hidden="true">${ends}${tags}</div>`;
 }
 
-/** Lays the lines out in the photo's own proportions once it has loaded (strokes keep their width), then
+/** Lays the tapes out in the photo's own proportions once it has loaded (strokes keep their width), then
  *  starts the draw-in. Returns a function that lights one size (or none). */
 export function attachMarks(marked: HTMLElement): (d: string | null) => void {
   const img = marked.querySelector("img"), svg = marked.querySelector<SVGSVGElement>("svg.marks");

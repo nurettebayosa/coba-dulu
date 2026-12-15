@@ -95,7 +95,7 @@ export async function pollTryon(id: string, deps: { kv: KV; api: Api; now?: () =
       const seconds = Math.round((now() - meta.at) / 100) / 10;
       await deps.kv.set(meta.cacheKey, { id, resultUrl: t.resultUrl, seconds }, IDS);
       await recordLatency(deps.kv, id, seconds);
-      // Remember the link so /api/result/<id> can hand the image to the page (for the shareable nota).
+      // Remember the link so /api/result/<id> can hand the image to the page (for the shareable mirror card).
       await deps.kv.set(`r:${id}`, t.resultUrl, IDS);
       return { http: 200, body: { status: "success", id, resultUrl: t.resultUrl, seconds } };
     }
