@@ -23,7 +23,9 @@ export type Piece = {
   sample?: boolean;
   credit?: string;
   /** A real Clothsy try-on of this piece on the sample shopper, saved so visitors can see one without a photo. */
-  shopperRun?: { result: string; seconds: number; date: string };
+  /** A real Clothsy run on the sample shopper, with what we checked by eye against the seller's photo:
+   *  the details the try-on kept, and any it got wrong. */
+  shopperRun?: { result: string; seconds: number; date: string; held: string[]; differs: string[] };
 };
 
 /** The sample shopper: a licensed stock photo, used only for the saved runs below. */
@@ -40,7 +42,9 @@ export const SAMPLES: Piece[] = [
     marks: { chest: [30.5, 42, 66.5, 42], shoulder: [33, 18, 65, 17], length: [38, 14, 38, 72], sleeve: [65, 18, 91.5, 76] },
     measuredWith: "typed", seller: { name: "Sample seller" }, sample: true,
     credit: "Photo: Skylar Kang, Pexels",
-    shopperRun: { result: "/samples/shopper-blazer.jpg", seconds: 38.7, date: "17 Dec 2026" },
+    shopperRun: { result: "/samples/shopper-blazer.jpg", seconds: 38.7, date: "17 Dec 2026",
+      held: ["Collarless V neck", "Stepped, uneven hem", "Chest pocket", "Cropped at the hip"],
+      differs: ["A second button appears; the jacket has one"] },
   },
   {
     id: "sample-gingham", serial: "0418", title: "Gingham blouse with white collar", kind: "top", price: 85000, stretch: false,
@@ -49,7 +53,9 @@ export const SAMPLES: Piece[] = [
     marks: { chest: [29, 38, 70, 38], shoulder: [28, 21, 69, 19], length: [36, 16, 36, 89], sleeve: [69, 19, 96, 66] },
     measuredWith: "typed", seller: { name: "Sample seller" }, sample: true,
     credit: "Photo: Dhanjit Sharma, Pexels",
-    shopperRun: { result: "/samples/shopper-gingham.jpg", seconds: 27.7, date: "16 Dec 2026" },
+    shopperRun: { result: "/samples/shopper-gingham.jpg", seconds: 27.7, date: "16 Dec 2026",
+      held: ["Rounded white collar", "Deep white cuffs, a button on one", "Dark gingham check", "Straight, stitched hem"],
+      differs: [] },
   },
 ];
 

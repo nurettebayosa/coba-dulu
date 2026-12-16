@@ -161,3 +161,14 @@ function wrap(g: CanvasRenderingContext2D, text: string, x: number, y: number, w
   if (line) { g.fillText(line, x, y); y += lh; }
   return y;
 }
+
+/** What a saved try-on kept from the seller's photo and what it got wrong, checked by eye. A picture
+ *  can't say whether the piece fits, so the panel ends by pointing at the measurements. */
+export function heldPanel(run: NonNullable<Piece["shopperRun"]>): string {
+  return `<div class="held">
+    <p class="held-h">Kept from the seller's photo</p>
+    <ul class="held-list">${run.held.map(h => `<li class="ok">${esc(h)}</li>`).join("")}</ul>
+    ${run.differs.length ? `<p class="held-h">Got wrong</p><ul class="held-list">${run.differs.map(d => `<li class="off">${esc(d)}</li>`).join("")}</ul>` : ""}
+    <p class="held-note">Checked by eye against the seller's photo. Whether it fits is for the measurements, not the picture.</p>
+  </div>`;
+}

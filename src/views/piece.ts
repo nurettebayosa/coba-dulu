@@ -4,7 +4,7 @@ import { measureTool } from "../ui/measureTool.ts";
 import { checkPhoto, runTryon, shrink, poseOverlay, warmPose, isPoseReady } from "../tryon.ts";
 import { esc, toast } from "../util.ts";
 import { attachMarks, marksLayer } from "../ui/marks.ts";
-import { mirrorCard, reveal } from "../ui/mirror.ts";
+import { heldPanel, mirrorCard, reveal } from "../ui/mirror.ts";
 
 const LABEL: Record<Dim, string> = { chest: "Chest", waist: "Waist", hip: "Hips", shoulder: "Shoulders", sleeve: "Sleeve", length: "Length", inseam: "Inseam" };
 const KIND: Record<Piece["kind"], string> = { top: "Top", outer: "Jacket", dress: "Dress", bottom: "Trousers", skirt: "Skirt" };
@@ -24,7 +24,7 @@ export async function pieceView(main: HTMLElement, id: string) {
   main.innerHTML = `
   <div class="stack spread">
     <section class="room lead" aria-labelledby="pc-title">
-      <figure class="shot"><div class="marked"><img src="${esc(piece.photo)}" alt="${esc(piece.title)}, laid flat"${piece.photoSize ? ` width="${piece.photoSize[0]}" height="${piece.photoSize[1]}"` : ""} />${marksLayer(piece)}</div></figure>
+      <figure class="shot"><div class="marked"${piece.photoSize ? ` style="--ar:${(piece.photoSize[0] / piece.photoSize[1]).toFixed(4)}"` : ""}><img src="${esc(piece.photo)}" alt="${esc(piece.title)}, laid flat"${piece.photoSize ? ` width="${piece.photoSize[0]}" height="${piece.photoSize[1]}"` : ""} />${marksLayer(piece)}</div></figure>
       <h1 id="pc-title">${esc(piece.title)}</h1>
       <div class="meta"><span class="price">${formatPrice(piece.price)}</span><span>${KIND[piece.kind]}</span>${piece.stretch ? "<span>Stretchy fabric</span>" : ""}<span>Sold by ${esc(piece.seller.name)}</span></div>
       ${piece.condition ? `<p class="lede">${esc(piece.condition)}</p>` : ""}
@@ -215,6 +215,7 @@ export async function pieceView(main: HTMLElement, id: string) {
       <figure class="mirror"><div class="reveal-host"></div><figcaption class="plate">AI-generated try-on by Clothsy AI, on a sample shopper (stock photo: ${esc(SHOPPER.credit)}). The real fit, colour and drape may differ.</figcaption></figure>
       <div class="mirror-foot">${verdict ? `<span class="hangtag swing ${last!.verdict === "too-small" || last!.verdict === "too-big" ? "stop" : ""}">${verdict}</span>` : ""}
         <p class="took"><span class="secs">${run.seconds.toFixed(1)} s</span> for Clothsy to make this picture, in a run we saved on ${esc(run.date)}</p></div>
+      ${heldPanel(run)}
       <p class="how">This one is saved, so it costs no try-on credit. Choose your own photo above to run a new one live.</p></div>`;
     reveal(tryOut.querySelector<HTMLElement>(".reveal-host")!, SHOPPER.photo, run.result, `AI-generated preview of the sample shopper wearing the ${piece.title}`, "Sample shopper");
     tryOut.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });

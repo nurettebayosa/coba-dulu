@@ -109,7 +109,10 @@ h1 em, h2 em { font-style: italic; }
 
 /* Tailor's tape along each size on the photo. The photo sets the box; the tapes use percentages of it. */
 .marked { position: relative; width: fit-content; max-width: 100%; margin-inline: auto; }
-.marked img { max-height: 72vh; width: auto; height: auto; max-width: 100%; }
+.marked img { max-height: var(--mh, 72vh); width: auto; height: auto; max-width: 100%; }
+/* Known photo size: the same box, reserved before the photo arrives. */
+.marked[style*="--ar"] { width: min(100%, calc(var(--mh, 72vh) * var(--ar))); }
+.marked[style*="--ar"] > img { width: 100%; }
 .marks { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none;
   filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45)); }
 /* Widths are in the 1000-wide viewBox: about 4 px of tape on a phone, 6 on a laptop. */
@@ -176,7 +179,7 @@ h1 em, h2 em { font-style: italic; }
 .linkish { background: none; border: 0; padding: 0; color: var(--plum); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; font-size: 0.9375rem; }
 
 /* ---------- fields ---------- */
-.field { display: grid; gap: var(--s1); }
+.field { display: grid; gap: var(--s1); align-content: start; }
 .field label, .legend { font-weight: 600; font-size: 0.9375rem; }
 .field .hint { font-size: 0.8125rem; color: var(--ink-soft); }
 .input {
@@ -333,7 +336,7 @@ label:has(+ input.sr:focus-visible) { outline: 2px solid var(--tape); outline-of
 
 .demo { position: relative; padding: 0 var(--s7) var(--s8) 0; }
 .demo-mirror { width: 100%; }
-.demo-mirror .marked img { max-height: min(48vh, 440px); }
+.demo-mirror .marked { --mh: min(48vh, 440px); }
 .demo-mirror .glass { background: var(--paper-2); }
 .demo-tag { position: absolute; right: 0; top: 12%; max-width: 132px; font-size: 1.125rem; animation: swing 900ms var(--ease) 1150ms both; }
 .demo-tag .tag-verdict { font-size: 1.375rem; }
@@ -351,7 +354,7 @@ label:has(+ input.sr:focus-visible) { outline: 2px solid var(--tape); outline-of
 
 /* In every fitting room: four short steps with big italic numerals. */
 .ways-list { list-style: none; margin: var(--s5) 0 0; padding: 0; display: grid; gap: var(--s4); }
-.ways-list li { display: grid; grid-template-columns: 44px 1fr; column-gap: var(--s3); }
+.ways-list li { display: grid; grid-template-columns: 44px 1fr; grid-template-rows: auto 1fr; align-content: start; column-gap: var(--s3); }
 .ways-list .n { grid-row: span 2; font-family: var(--serif); font-style: italic; font-weight: 600; font-size: 2.5rem; line-height: 0.9; color: var(--plum); }
 .ways-list b { font-weight: 650; }
 .ways-list span:not(.n) { color: var(--ink-soft); font-size: 0.9375rem; }
@@ -398,7 +401,7 @@ label:has(+ input.sr:focus-visible) { outline: 2px solid var(--tape); outline-of
   .stack.spread.home { row-gap: var(--s8); }
   .stack.spread.home > .hero { grid-column: 1 / -1; grid-row: auto; position: static; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     column-gap: var(--s8); align-items: center; }
-  .stack.spread.home > .ways, .stack.spread.home > .rail { grid-column: 1 / -1; }
+  .stack.spread.home > .ways, .stack.spread.home > .rail, .stack.spread.home > .fitting { grid-column: 1 / -1; }
   .stack.spread.home .ways-list { grid-template-columns: repeat(4, 1fr); }
   .wordmark { font-size: clamp(6rem, 9.5vw, 9rem); }
 }
@@ -409,13 +412,47 @@ label:has(+ input.sr:focus-visible) { outline: 2px solid var(--tape); outline-of
   .lead:has(> .shot) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--s5); align-items: start; }
   .lead:has(> .shot) > * { grid-column: 2; }
   .lead:has(> .shot) > .shot { grid-column: 1; grid-row: 1 / span 8; margin: 0; position: sticky; top: calc(var(--s7) + var(--s3)); }
-  .lead:has(> .shot) .marked img { max-height: calc(100dvh - 120px); }
+  .lead:has(> .shot) .marked { --mh: calc(100dvh - 120px); }
   .hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--s5); align-items: center; }
   .wordmark { font-size: 5rem; }
-  .demo-mirror .marked img { max-height: calc(100dvh - 200px); }
+  .demo-mirror .marked { --mh: calc(100dvh - 200px); }
 }
 
 /* On the paper, the mirror's frame is the curtain colour, and the plate is etched into its foot. */
 .room .mirror { background: var(--plum); box-shadow: 0 0 0 1px rgba(26, 20, 24, 0.2), 0 30px 50px -26px rgba(36, 16, 31, 0.8); }
 .room .mirror .plate { color: var(--on-plum-soft); margin: var(--s2) auto var(--s1); padding-inline: var(--s3); }
 #tryon-out { scroll-margin-top: 88px; }
+
+/* Home: a saved try-on in the mirror, with what it kept and what it got wrong beside it. */
+.fitting { display: grid; gap: var(--s6); }
+.fitting h2 { font-size: 2.25rem; }
+.home-mirror { width: min(100%, 300px); justify-self: center; }
+.fitting-time { margin: var(--s3) 0 var(--s5); color: var(--ink-soft); max-width: 46ch; }
+.fitting-time .secs { display: block; font-family: var(--serif); font-style: italic; font-weight: 600; font-size: 3.5rem; line-height: 1; color: var(--plum); margin-bottom: var(--s2); }
+.fitting .actions { margin-top: var(--s5); }
+@media (min-width: 760px) {
+  .fitting { grid-template-columns: minmax(0, 320px) minmax(0, 1fr); column-gap: var(--s8); align-items: center; padding: var(--s6) var(--s7); }
+  .home-mirror { width: 100%; }
+}
+.held { width: 100%; max-width: 440px; margin-top: var(--s5); text-align: left; }
+.fitting .held { margin-top: 0; }
+.held-h { margin: 0 0 var(--s2); font-weight: 600; font-size: 0.8125rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); }
+.held-list { list-style: none; margin: 0 0 var(--s4); padding: 0; display: grid; gap: var(--s2); }
+.held-list li { position: relative; padding-left: 28px; }
+.held-list li::before { content: ""; position: absolute; left: 4px; top: 0.35em; }
+.held-list li.ok::before { width: 12px; height: 7px; border-left: 2px solid var(--plum); border-bottom: 2px solid var(--plum); transform: rotate(-45deg); }
+.held-list li.off::before { top: 0.65em; width: 13px; height: 2px; background: var(--coral-deep); }
+.held-note { margin: 0; font-size: 0.875rem; color: var(--ink-soft); }
+
+/* Wide screens: the rail's heading and note on the left, the pieces hanging to their right, so two
+   pieces don't leave most of the rail bare. */
+@media (min-width: 900px) {
+  .rail { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); grid-template-rows: auto 1fr; column-gap: var(--s8); align-items: start; }
+  .rail h2, .rail-note { grid-column: 1; }
+  .rail ul { grid-column: 2; grid-row: 1 / span 2; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* Phones: a smaller hangtag that hangs from the mirror's top corner instead of covering the jacket. */
+@media (max-width: 599px) {
+  .demo-tag { max-width: 100px; font-size: 0.875rem; top: -6%; }
+  .demo-tag .tag-verdict { font-size: 1.125rem; }
+}
