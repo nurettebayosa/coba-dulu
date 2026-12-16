@@ -71,7 +71,7 @@ export function homeView(main: HTMLElement) {
   if (host && RUN) {
     const show = () => reveal(host, SHOPPER.photo, RUN.result, `AI-generated preview of the sample shopper wearing the ${DEMO.title}`, "Sample shopper");
     if ("IntersectionObserver" in window) {
-      const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); show(); } }, { rootMargin: "0px 0px -20% 0px" });
+      const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); show(); } }, { threshold: 0.15 });
       io.observe(host);
     } else show();
   }

@@ -130,6 +130,8 @@ h1 em, h2 em { font-style: italic; }
 .ends b { position: absolute; transform: translate(-50%, -135%); font: 700 0.75rem/1 var(--sans); color: var(--ink);
   background: var(--tape); padding: 5px 8px; border-radius: 3px; white-space: nowrap; opacity: 0; transition: opacity var(--hinge);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35); font-variant-numeric: tabular-nums; }
+.ends b.in-l { transform: translate(calc(-100% - 10px), -50%); }
+.ends b.in-r { transform: translate(10px, -50%); }
 .marked[data-on]:not([data-on=""]) .marks g { opacity: 0.25; }
 .marked[data-on]:not([data-on=""]) .ends i { opacity: 0.2; }
 .marked[data-on="chest"] [data-dim="chest"], .marked[data-on="shoulder"] [data-dim="shoulder"], .marked[data-on="length"] [data-dim="length"],

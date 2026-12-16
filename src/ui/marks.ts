@@ -15,7 +15,10 @@ export function marksLayer(piece: Piece): string {
   const lines = ds.map((d, i) => { const [x1, y1, x2, y2] = m[d]!; const p = `${x1} ${y1} ${x2} ${y2}`;
     return `<g data-dim="${d}" style="--i:${i}"><line class="tape" data-p="${p}" /><line class="ticks" data-p="${p}" /></g>`; }).join("");
   const ends = ds.map(d => { const [x1, y1, x2, y2] = m[d]!; return `<i data-dim="${d}" style="left:${x1}%;top:${y1}%"></i><i data-dim="${d}" style="left:${x2}%;top:${y2}%"></i>`; }).join("");
-  const tags = ds.map(d => { const [x1, y1, x2, y2] = m[d]!; return `<b data-dim="${d}" style="left:${(x1 + x2) / 2}%;top:${(y1 + y2) / 2}%">${LABEL[d]} ${piece.sizes[d]!.cm.toFixed(1)} cm</b>`; }).join("");
+  const tags = ds.map(d => { const [x1, y1, x2, y2] = m[d]!; const mx = (x1 + x2) / 2;
+    // Near an edge the label reads inward, so it stays on the photo and clear of the hangtag.
+    const side = mx > 62 ? " class=\"in-l\"" : mx < 38 ? " class=\"in-r\"" : "";
+    return `<b data-dim="${d}"${side} style="left:${mx}%;top:${(y1 + y2) / 2}%">${LABEL[d]} ${piece.sizes[d]!.cm.toFixed(1)} cm</b>`; }).join("");
   return `<svg class="marks" aria-hidden="true">${lines}</svg><div class="ends" aria-hidden="true">${ends}${tags}</div>`;
 }
 
