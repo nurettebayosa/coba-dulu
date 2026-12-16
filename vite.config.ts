@@ -35,4 +35,21 @@ function devApi(): Plugin {
   };
 }
 
-export default defineConfig({ plugins: [devApi()] });
+// Preload the fonts the first screen is set in (Latin subsets only), so the headline doesn't
+// reflow when they arrive after the first paint.
+const FIRST_SCREEN_FONTS = [/bodoni-moda-latin-opsz-normal.*\.woff2$/, /bodoni-moda-latin-opsz-italic.*\.woff2$/, /hanken-grotesk-latin-wght-normal.*\.woff2$/];
+function preloadFonts(): Plugin {
+  return {
+    name: "coba-dulu-preload-fonts",
+    apply: "build",
+    transformIndexHtml: {
+      order: "post",
+      handler(_html, ctx) {
+        const files = Object.keys(ctx.bundle ?? {}).filter(f => FIRST_SCREEN_FONTS.some(r => r.test(f)));
+        return files.map(f => ({ tag: "link", attrs: { rel: "preload", as: "font", type: "font/woff2", href: `/${f}`, crossorigin: "" }, injectTo: "head-prepend" as const }));
+      },
+    },
+  };
+}
+
+export default defineConfig({ plugins: [devApi(), preloadFonts()] });

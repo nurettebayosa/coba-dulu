@@ -12,6 +12,8 @@ export type Piece = {
   stretch: boolean;
   condition: string;
   photo: string; // HTTPS URL (or site path for the built-in samples)
+  /** Pixel size of `photo` when known (the samples), so the page reserves its space before it loads. */
+  photoSize?: [number, number];
   /** Garment-only crop the try-on reads (built-in samples; seller crops are stored server-side). */
   tryonPhoto?: string;
   sizes: Sizes;
@@ -33,7 +35,7 @@ export const SHOPPER = { photo: "/samples/shopper.jpg", credit: "MART PRODUCTION
 export const SAMPLES: Piece[] = [
   {
     id: "sample-blazer", serial: "0417", title: "Grey cropped denim jacket", kind: "outer", price: 145000, stretch: false,
-    condition: "Worn a few times. No marks, lining intact, one button.", photo: "/samples/blazer.jpg", tryonPhoto: "/samples/blazer-tryon.jpg",
+    condition: "Worn a few times. No marks, lining intact, one button.", photo: "/samples/blazer.jpg", photoSize: [1600, 1060], tryonPhoto: "/samples/blazer-tryon.jpg",
     sizes: { chest: { cm: 53 }, shoulder: { cm: 44 }, length: { cm: 52 }, sleeve: { cm: 58 } },
     marks: { chest: [30.5, 42, 66.5, 42], shoulder: [33, 18, 65, 17], length: [38, 14, 38, 72], sleeve: [65, 18, 91.5, 76] },
     measuredWith: "typed", seller: { name: "Sample seller" }, sample: true,
@@ -42,7 +44,7 @@ export const SAMPLES: Piece[] = [
   },
   {
     id: "sample-gingham", serial: "0418", title: "Gingham blouse with white collar", kind: "top", price: 85000, stretch: false,
-    condition: "Like new. Cuffs and collar bright white.", photo: "/samples/gingham.jpg", tryonPhoto: "/samples/gingham-tryon.jpg",
+    condition: "Like new. Cuffs and collar bright white.", photo: "/samples/gingham.jpg", photoSize: [1600, 1067], tryonPhoto: "/samples/gingham-tryon.jpg",
     sizes: { chest: { cm: 47 }, shoulder: { cm: 38 }, length: { cm: 58 }, sleeve: { cm: 56 } },
     marks: { chest: [29, 38, 70, 38], shoulder: [28, 21, 69, 19], length: [36, 16, 36, 89], sleeve: [69, 19, 96, 66] },
     measuredWith: "typed", seller: { name: "Sample seller" }, sample: true,

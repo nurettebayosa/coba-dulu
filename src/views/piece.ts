@@ -24,7 +24,7 @@ export async function pieceView(main: HTMLElement, id: string) {
   main.innerHTML = `
   <div class="stack spread">
     <section class="room lead" aria-labelledby="pc-title">
-      <figure class="shot"><div class="marked"><img src="${esc(piece.photo)}" alt="${esc(piece.title)}, laid flat" />${marksLayer(piece)}</div></figure>
+      <figure class="shot"><div class="marked"><img src="${esc(piece.photo)}" alt="${esc(piece.title)}, laid flat"${piece.photoSize ? ` width="${piece.photoSize[0]}" height="${piece.photoSize[1]}"` : ""} />${marksLayer(piece)}</div></figure>
       <h1 id="pc-title">${esc(piece.title)}</h1>
       <div class="meta"><span class="price">${formatPrice(piece.price)}</span><span>${KIND[piece.kind]}</span>${piece.stretch ? "<span>Stretchy fabric</span>" : ""}<span>Sold by ${esc(piece.seller.name)}</span></div>
       ${piece.condition ? `<p class="lede">${esc(piece.condition)}</p>` : ""}
