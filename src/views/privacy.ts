@@ -9,8 +9,8 @@ export function privacyView(main: HTMLElement) {
       <tr><th scope="row">Sent for a try-on</th><td>to Clothsy AI</td></tr>
       <tr><th scope="row">Kept by Clothsy</th><td>up to 35 days</td></tr>
       <tr><th scope="row">Try-on image link</th><td>24 hours</td></tr>
-      <tr><th scope="row">Kept by Coba Dulu</th><td>nothing</td></tr>
+      <tr><th scope="row">Kept by Coba Dulu</th><td>a link to your try-on, 23 hours</td></tr>
     </tbody></table>
-    <p class="how">Before upload, the photo is shrunk and re-saved, which removes hidden camera data such as location. Clothsy AI deletes uploaded photos automatically within 35 days. Every try-on image carries a label inside the file saying it was made with AI. Only use a photo of yourself, and only if you are 18 or over. Your own garment measurements stay in this browser.</p>
+    <p class="how">Before upload, the photo is shrunk and re-saved, which removes hidden camera data such as location. Clothsy AI deletes uploaded photos automatically within 35 days. Every try-on image carries a label inside the file saying it was made with AI. Only use a photo of yourself, and only if you are 18 or over. Coba Dulu keeps your photo's fingerprint (a hash, not the photo) and a link to the try-on for 23 hours, so asking again doesn't spend a second try-on, plus a scrambled form of your network address for one day to count the free daily try-ons. Your own garment measurements stay in this browser.</p>
   </section></div>`;
 }

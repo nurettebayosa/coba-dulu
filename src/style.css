@@ -418,3 +418,4 @@ label:has(+ input.sr:focus-visible) { outline: 2px solid var(--tape); outline-of
 /* On the paper, the mirror's frame is the curtain colour, and the plate is etched into its foot. */
 .room .mirror { background: var(--plum); box-shadow: 0 0 0 1px rgba(26, 20, 24, 0.2), 0 30px 50px -26px rgba(36, 16, 31, 0.8); }
 .room .mirror .plate { color: var(--on-plum-soft); margin: var(--s2) auto var(--s1); padding-inline: var(--s3); }
+#tryon-out { scroll-margin-top: 88px; }

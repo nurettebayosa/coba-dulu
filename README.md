@@ -77,7 +77,7 @@ Photos are shrunk and re-saved in the browser before upload, which removes hidde
 
 ## Credits
 
-Sample garment photos: Skylar Kang and Dhanjit Sharma on Pexels (Pexels License). Pose detection: MediaPipe Tasks Vision (Apache-2.0). Fonts: Encode Sans and Geist Mono (SIL Open Font License).
+Sample garment photos: Skylar Kang and Dhanjit Sharma on Pexels (Pexels License). Pose detection: MediaPipe Tasks Vision (Apache-2.0). Fonts: Bodoni Moda and Hanken Grotesk (SIL Open Font License).
 
 ## Licence
 

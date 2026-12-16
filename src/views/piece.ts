@@ -14,7 +14,7 @@ export async function pieceView(main: HTMLElement, id: string) {
   main.innerHTML = `<div class="stack"><section class="room"><p class="lede">Opening the piece…</p></section></div>`;
   const piece = await loadPiece(id);
   if (!piece) {
-    main.innerHTML = `<div class="stack"><section class="room"><h1>This piece isn't here</h1><p class="lede">The link may be mistyped, or the seller has taken the piece down. Ask the seller for the link again.</p><div class="actions"><a class="btn" href="/" data-link>Go to Coba Dulu</a></div></section></div>`;
+    main.innerHTML = `<div class="stack"><section class="room"><h1>This piece isn't here</h1><p class="lede">The link may be mistyped, or the listing has expired (listings are kept for 90 days). Ask the seller for the link again.</p><div class="actions"><a class="btn" href="/" data-link>Go to Coba Dulu</a></div></section></div>`;
     return;
   }
   document.getElementById("serial")!.textContent = `No. ${piece.serial}`;
@@ -217,7 +217,7 @@ export async function pieceView(main: HTMLElement, id: string) {
         <p class="took"><span class="secs">${run.seconds.toFixed(1)} s</span> for Clothsy to make this picture, in a run we saved on ${esc(run.date)}</p></div>
       <p class="how">This one is saved, so it costs no try-on credit. Choose your own photo above to run a new one live.</p></div>`;
     reveal(tryOut.querySelector<HTMLElement>(".reveal-host")!, SHOPPER.photo, run.result, `AI-generated preview of the sample shopper wearing the ${piece.title}`, "Sample shopper");
-    tryOut.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "nearest" });
+    tryOut.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
   });
 
   if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
