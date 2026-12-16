@@ -160,11 +160,14 @@ export function measureTool({ host, image, kind, onChange }: Opts) {
   }
   // A tap on an existing point (no drag) places a new point snapped to it: the sleeve starts
   // where the shoulder measurement ended, so the same seam point is often needed twice.
-  let downAt = { x: 0, y: 0 }, moved = false;
+  // On a phone photo, points a finger-width apart (a shoulder seam and an armpit) are common: a tap
+  // further than SNAP px from an existing point is a new point where the finger was, not that point.
+  const SNAP = 12;
+  let downAt = { x: 0, y: 0 }, downImg: Pt = { x: 0, y: 0 }, moved = false;
   cv.addEventListener("pointerdown", e => {
     cv.setPointerCapture(e.pointerId);
     downAt = { x: e.clientX, y: e.clientY }; moved = false;
-    const p = toImg(e); dragging = near(p);
+    const p = toImg(e); downImg = { ...p }; dragging = near(p);
     if (!dragging && current().what !== "done") pending = p;
     showLoupe(e, p);
   });
@@ -180,8 +183,10 @@ export function measureTool({ host, image, kind, onChange }: Opts) {
   const end = () => {
     loupe.style.display = "none";
     const c0 = current();
-    if (dragging && !moved && c0.what === "dim" && !(lines[c0.dim] ?? []).includes(dragging)) {
-      pending = { x: dragging.x, y: dragging.y };
+    if (dragging && !moved) {
+      const off = (Math.hypot(dragging.x - downImg.x, dragging.y - downImg.y) / W) * cv.getBoundingClientRect().width;
+      if (off > SNAP && c0.what !== "done") pending = { ...downImg };
+      else if (c0.what === "dim" && !(lines[c0.dim] ?? []).includes(dragging)) pending = { x: dragging.x, y: dragging.y };
     }
     if (pending) {
       const c = current();

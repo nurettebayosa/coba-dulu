@@ -8,6 +8,7 @@ that the tool's centimetres match the truth within 0.3 cm. The sleeve starts on 
 seam point, so it also checks that a tap on an existing point places a new, snapped point.
 
 Run: npm run dev (port 5191), then  python e2e/a4_fixture.py && python e2e/measure_e2e.py
+At phone size (the photo is ~360 px wide, so some points sit a finger-width apart):  VIEW=390x844 python e2e/measure_e2e.py
 """
 import json, os, re, sys
 from playwright.sync_api import sync_playwright
@@ -18,7 +19,8 @@ URL = os.environ.get("URL", "http://localhost:5191")
 DIMS = {"chest": "Chest", "shoulder": "Shoulders", "length": "Length", "sleeve": "Sleeve"}
 
 with sync_playwright() as p:
-    b = p.chromium.launch(); pg = b.new_context(viewport={"width": 1366, "height": 1400}).new_page()
+    vw, vh = map(int, os.environ.get("VIEW", "1366x1400").split("x"))
+    b = p.chromium.launch(); pg = b.new_context(viewport={"width": vw, "height": vh}, has_touch=vw < 600).new_page()
     errors = []; pg.on("pageerror", lambda e: errors.append(str(e)))
     pg.goto(URL + "/sell", wait_until="networkidle")
     pg.click("[data-kind=outer]")
@@ -26,7 +28,9 @@ with sync_playwright() as p:
     pg.locator(".tool canvas").first.scroll_into_view_if_needed()
     box = pg.locator(".tool canvas").first.bounding_box()
     sx, sy = box["width"] / 1600, box["height"] / 1200
-    def tap(q): pg.mouse.click(box["x"] + q[0] * sx, box["y"] + q[1] * sy); pg.wait_for_timeout(100)
+    def tap(q):
+        bb = pg.locator(".tool canvas").first.bounding_box(); kx, ky = bb["width"] / 1600, bb["height"] / 1200
+        pg.mouse.click(bb["x"] + q[0] * kx, bb["y"] + q[1] * ky); pg.wait_for_timeout(100)
     for c in S["corners"]: tap(c)
     for d in DIMS: tap(S[d]["a"]); tap(S[d]["b"])
     text = pg.locator("#s-tool").inner_text()
