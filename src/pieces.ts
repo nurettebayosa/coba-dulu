@@ -32,13 +32,13 @@ export const SHOPPER = { photo: "/samples/shopper.jpg", credit: "MART PRODUCTION
 // where each size is taken on these photos, placed by hand for the samples.
 export const SAMPLES: Piece[] = [
   {
-    id: "sample-blazer", serial: "0417", title: "Grey cropped wool blazer", kind: "outer", price: 145000, stretch: false,
+    id: "sample-blazer", serial: "0417", title: "Grey cropped denim jacket", kind: "outer", price: 145000, stretch: false,
     condition: "Worn a few times. No marks, lining intact, one button.", photo: "/samples/blazer.jpg", tryonPhoto: "/samples/blazer-tryon.jpg",
     sizes: { chest: { cm: 53 }, shoulder: { cm: 44 }, length: { cm: 52 }, sleeve: { cm: 58 } },
     marks: { chest: [30.5, 42, 66.5, 42], shoulder: [33, 18, 65, 17], length: [38, 14, 38, 72], sleeve: [65, 18, 91.5, 76] },
     measuredWith: "typed", seller: { name: "Sample seller" }, sample: true,
     credit: "Photo: Skylar Kang, Pexels",
-    shopperRun: { result: "/samples/shopper-blazer.jpg", seconds: 19.7, date: "16 Dec 2026" },
+    shopperRun: { result: "/samples/shopper-blazer.jpg", seconds: 38.7, date: "17 Dec 2026" },
   },
   {
     id: "sample-gingham", serial: "0418", title: "Gingham blouse with white collar", kind: "top", price: 85000, stretch: false,

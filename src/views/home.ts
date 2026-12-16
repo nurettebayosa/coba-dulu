@@ -3,7 +3,7 @@ import { esc } from "../util.ts";
 import { compareFit, type Sizes } from "../lib/fit.ts";
 import { attachMarks, LABEL, marksLayer } from "../ui/marks.ts";
 
-// The opening demo is the product working, not a description of it: the sample blazer in the fitting-room
+// The opening demo is the product working, not a description of it: the sample jacket in the fitting-room
 // mirror with tailor's tape along each size, its hangtag, and a tape of the visitor's own jacket against it.
 const DEMO = SAMPLES[0];
 const EXAMPLE_YOURS: Sizes = { chest: { cm: 52.5 }, shoulder: { cm: 43.5 }, length: { cm: 53 }, sleeve: { cm: 58.5 } };
@@ -19,7 +19,7 @@ export function homeView(main: HTMLElement) {
       <div class="hero-copy">
         <h1 id="h-title"><span class="wordmark">Coba Dulu</span><span class="rule-tape" aria-hidden="true"></span><span class="promise">Try the <span class="nowrap">one-of-a-kind</span> piece on <em>before you pay</em></span></h1>
         <p class="lede">Second-hand clothes come in one size: the one in the photo. Coba Dulu (Indonesian for “try it first”) measures the piece from the seller's photo, holds it against a garment you already love, and shows it on your own photo.</p>
-        <div class="actions"><a class="btn" href="/p/${DEMO.id}" data-link>Try on the sample blazer</a><a class="btn ghost" href="/sell" data-link>List a piece you're selling</a></div>
+        <div class="actions"><a class="btn" href="/p/${DEMO.id}" data-link>Try on the sample jacket</a><a class="btn ghost" href="/sell" data-link>List a piece you're selling</a></div>
       </div>
       <div class="demo" role="img" aria-label="${esc(`Example: the ${DEMO.title.toLowerCase()} measured on its photo and held against your own jacket: ${word}`)}">
         <figure class="mirror demo-mirror"><div class="glass"><div class="marked">
@@ -67,7 +67,7 @@ export function homeView(main: HTMLElement) {
 function demoTour(demo: HTMLElement) {
   const marked = demo.querySelector<HTMLElement>(".marked")!;
   const light = attachMarks(marked);
-  // The curtain parts once the blazer's photo is there to be seen.
+  // The curtain parts once the jacket's photo is there to be seen.
   const img = marked.querySelector("img")!;
   const open = () => requestAnimationFrame(() => demo.classList.add("open"));
   if (img.complete && img.naturalWidth) open(); else { img.addEventListener("load", open, { once: true }); img.addEventListener("error", open, { once: true }); }

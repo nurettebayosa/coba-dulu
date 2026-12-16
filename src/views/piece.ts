@@ -177,7 +177,7 @@ export async function pieceView(main: HTMLElement, id: string) {
         tryOut.innerHTML = `<div class="result section-gap">
           <figure class="mirror"><div class="reveal-host"></div><figcaption class="plate">AI-generated try-on by Clothsy AI. The real fit, colour and drape may differ.</figcaption></figure>
           <div class="mirror-foot">${verdict ? `<span class="hangtag swing ${last!.verdict === "too-small" || last!.verdict === "too-big" ? "stop" : ""}">${verdict}</span>` : ""}
-            <p class="took"><span class="secs">${res.seconds.toFixed(1)} s</span> from your tap to this picture</p></div>
+            <p class="took">${res.cached ? `Already made for this photo: shown again from a saved run that took <span class="secs">${res.seconds.toFixed(1)} s</span>` : `<span class="secs">${res.seconds.toFixed(1)} s</span> from your tap to this picture`}</p></div>
           <div class="actions">${waLink(piece, last)}<button class="btn ghost" type="button" id="send-card">Send this as a picture</button></div>
           <p class="how">The try-on link works for 24 hours. Saving the picture keeps it on your phone.</p></div>`;
         reveal(tryOut.querySelector<HTMLElement>(".reveal-host")!, preview, res.resultUrl, `AI-generated preview of you wearing the ${piece.title}`);
@@ -195,7 +195,9 @@ export async function pieceView(main: HTMLElement, id: string) {
           } catch { send.textContent = "Couldn't make the picture. Try again"; }
           send.disabled = false;
         });
-        go.textContent = "Try again with another photo"; go.disabled = false;
+        // A second tap would send the same photo again; offer a new photo instead.
+        go.textContent = "Choose another photo"; go.type = "button"; go.disabled = false;
+        go.onclick = () => { const input = main.querySelector<HTMLInputElement>("#photo")!; input.value = ""; input.click(); };
       } else {
         tryOut.innerHTML = `<ul class="issues"><li class="stop">${esc(res.message)}</li></ul>`;
         go.textContent = "See it on me"; go.disabled = false;

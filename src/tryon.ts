@@ -68,7 +68,7 @@ export async function checkPhoto(bitmap: ImageBitmap, kind: Kind): Promise<{ iss
 }
 
 export type TryonState =
-  | { status: "success"; id: string; resultUrl: string; seconds: number }
+  | { status: "success"; id: string; resultUrl: string; seconds: number; cached?: boolean }
   | { status: "failed"; id?: string; message: string };
 
 /** Starts a try-on through our server and polls until it finishes. */
@@ -85,7 +85,13 @@ export async function runTryon(photo: Blob, pieceId: string, onTick: (s: number)
     const start = await fetch("/api/tryon", { method: "POST", body: form });
     const body = await start.json().catch(() => ({}));
     if (!start.ok) return { status: "failed", message: body.message || "Try-on isn't available right now. Please try again." };
-    if (body.status === "success") return { status: "success", id: body.id, resultUrl: body.resultUrl, seconds: (performance.now() - t0) / 1000 };
+    // The server already has a try-on of this exact photo and piece: show that run's own time, not
+    // the fraction of a second it took to look it up.
+    if (body.status === "success") {
+      return body.cached && typeof body.seconds === "number"
+        ? { status: "success", id: body.id, resultUrl: body.resultUrl, seconds: body.seconds, cached: true }
+        : { status: "success", id: body.id, resultUrl: body.resultUrl, seconds: (performance.now() - t0) / 1000 };
+    }
     // Clothsy asks for a poll every 2–3 s (and allows 30 a minute per try-on): 2 s keeps the wait
     // after the image is ready to about a second on average. 90 polls is three minutes.
     for (let i = 0; i < 90; i++) {

@@ -1,0 +1,9 @@
+# Never upload local secrets, notes or test scratch to Vercel.
+.clothsy_key.tmp
+.env*
+.qa_tmp/
+notes/
+e2e/
+tests/
+node_modules
+dist
