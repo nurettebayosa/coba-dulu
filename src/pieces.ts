@@ -20,7 +20,12 @@ export type Piece = {
   seller: { name: string; wa?: string };
   sample?: boolean;
   credit?: string;
+  /** A real Clothsy try-on of this piece on the sample shopper, saved so visitors can see one without a photo. */
+  shopperRun?: { result: string; seconds: number; date: string };
 };
+
+/** The sample shopper: a licensed stock photo, used only for the saved runs below. */
+export const SHOPPER = { photo: "/samples/shopper.jpg", credit: "MART PRODUCTION, Pexels" };
 
 // Built-in sample listings, so anyone can try the flow without a seller.
 // Photos are licensed stock; the sizes are typed for the sample and labelled as such. The marks show
@@ -33,6 +38,7 @@ export const SAMPLES: Piece[] = [
     marks: { chest: [30.5, 42, 66.5, 42], shoulder: [33, 18, 65, 17], length: [38, 14, 38, 72], sleeve: [65, 18, 91.5, 76] },
     measuredWith: "typed", seller: { name: "Sample seller" }, sample: true,
     credit: "Photo: Skylar Kang, Pexels",
+    shopperRun: { result: "/samples/shopper-blazer.jpg", seconds: 19.7, date: "16 Dec 2026" },
   },
   {
     id: "sample-gingham", serial: "0418", title: "Gingham blouse with white collar", kind: "top", price: 85000, stretch: false,
@@ -41,6 +47,7 @@ export const SAMPLES: Piece[] = [
     marks: { chest: [29, 38, 70, 38], shoulder: [28, 21, 69, 19], length: [36, 16, 36, 89], sleeve: [69, 19, 96, 66] },
     measuredWith: "typed", seller: { name: "Sample seller" }, sample: true,
     credit: "Photo: Dhanjit Sharma, Pexels",
+    shopperRun: { result: "/samples/shopper-gingham.jpg", seconds: 27.7, date: "16 Dec 2026" },
   },
 ];
 

@@ -1,5 +1,5 @@
 import { compareFit, DIMS, HOW, type Dim, type FitResult, type Sizes } from "../lib/fit.ts";
-import { formatPrice, loadPiece, mySizes, saveMySizes, type Piece } from "../pieces.ts";
+import { formatPrice, loadPiece, mySizes, saveMySizes, SHOPPER, type Piece } from "../pieces.ts";
 import { measureTool } from "../ui/measureTool.ts";
 import { checkPhoto, runTryon, shrink, poseOverlay, warmPose, isPoseReady } from "../tryon.ts";
 import { esc, toast } from "../util.ts";
@@ -49,7 +49,7 @@ export async function pieceView(main: HTMLElement, id: string) {
     <section class="room" id="try" aria-labelledby="try-title">
       <h2 id="try-title">See it on you</h2>
       <p class="lede">Use a photo of yourself standing, facing the camera, ${piece.kind === "bottom" || piece.kind === "skirt" ? "from head to feet" : piece.kind === "dress" ? "head to toe if you can, at least down to the knees" : "head to toe if you can, at least to below the hips"}. We check it before the try-on starts.</p>
-      <div class="actions"><label class="btn ghost" for="photo">Choose or take a photo</label><input id="photo" class="sr" type="file" accept="image/jpeg,image/png,image/heic,image/webp" /></div>
+      <div class="actions"><label class="btn ghost" for="photo">Choose or take a photo</label><input id="photo" class="sr" type="file" accept="image/jpeg,image/png,image/heic,image/webp" />${piece.shopperRun ? `<button class="btn ghost" type="button" id="sample-shopper">See it on our sample shopper</button>` : ""}</div>
       <div id="coach"></div>
       <div id="tryon-out" aria-live="polite"></div>
     </section>
@@ -201,6 +201,21 @@ export async function pieceView(main: HTMLElement, id: string) {
         go.textContent = "See it on me"; go.disabled = false;
       }
     });
+  });
+
+  // No photo to hand: show a real try-on we ran on a stock-photo shopper, clearly marked as a saved run.
+  const run = piece.shopperRun;
+  main.querySelector<HTMLButtonElement>("#sample-shopper")?.addEventListener("click", () => {
+    if (!run) return;
+    coachEl.innerHTML = "";
+    const verdict = last && last.dims.length ? verdictWord(last.verdict) : null;
+    tryOut.innerHTML = `<div class="result section-gap">
+      <figure class="mirror"><div class="reveal-host"></div><figcaption class="plate">AI-generated try-on by Clothsy AI, on a sample shopper (stock photo: ${esc(SHOPPER.credit)}). The real fit, colour and drape may differ.</figcaption></figure>
+      <div class="mirror-foot">${verdict ? `<span class="hangtag swing ${last!.verdict === "too-small" || last!.verdict === "too-big" ? "stop" : ""}">${verdict}</span>` : ""}
+        <p class="took"><span class="secs">${run.seconds.toFixed(1)} s</span> for Clothsy to make this picture, in a run we saved on ${esc(run.date)}</p></div>
+      <p class="how">This one is saved, so it costs no try-on credit. Choose your own photo above to run a new one live.</p></div>`;
+    reveal(tryOut.querySelector<HTMLElement>(".reveal-host")!, SHOPPER.photo, run.result, `AI-generated preview of the sample shopper wearing the ${piece.title}`, "Sample shopper");
+    tryOut.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "nearest" });
   });
 
   if (location.hash) document.querySelector(location.hash)?.scrollIntoView();

@@ -10,13 +10,13 @@ const LABEL: Record<string, string> = { chest: "Chest", waist: "Waist", hip: "Hi
 
 /** Before/after slider behind a curtain that opens once both pictures are ready. Falls back to side by side
  *  when the two pictures aren't framed alike. */
-export function reveal(host: HTMLElement, beforeUrl: string, afterUrl: string, alt: string) {
+export function reveal(host: HTMLElement, beforeUrl: string, afterUrl: string, alt: string, beforeLabel = "Your photo") {
   host.innerHTML = `<div class="reveal" style="--pos:50%">
       <img class="after" src="${esc(afterUrl)}" alt="${esc(alt)}" />
-      <img class="before" src="${esc(beforeUrl)}" alt="Your photo, before the try-on" />
-      <span class="tag t-before" aria-hidden="true">Your photo</span><span class="tag t-after" aria-hidden="true">Try-on</span>
+      <img class="before" src="${esc(beforeUrl)}" alt="${esc(beforeLabel)}, before the try-on" />
+      <span class="tag t-before" aria-hidden="true">${esc(beforeLabel)}</span><span class="tag t-after" aria-hidden="true">Try-on</span>
       <span class="grip" aria-hidden="true"></span>
-      <input type="range" min="0" max="100" value="50" aria-label="Slide between your photo and the try-on" />
+      <input type="range" min="0" max="100" value="50" aria-label="Slide between ${esc(beforeLabel.toLowerCase())} and the try-on" />
       <span class="curtain l" aria-hidden="true"></span><span class="curtain r" aria-hidden="true"></span>
     </div>`;
   const box = host.querySelector<HTMLElement>(".reveal")!;
