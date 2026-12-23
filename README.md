@@ -6,6 +6,22 @@ Second-hand clothes come in one size: the one in the photo. Coba Dulu ("try it f
 
 Built for HackTheFashion Global '26 with the Clothsy AI API.
 
+**Try it:** https://coba-dulu-iota.vercel.app (no account; free until judging ends on 8 Jan 2027) · **Video:** https://youtu.be/xLYwB7pYT38
+
+![A real saved Clothsy try-on in the mirror, with what it kept from the seller's photo and the one thing it got wrong](docs/mirror.png)
+
+## For judges: where each criterion lives
+
+| Criterion | Where to look |
+|---|---|
+| Technological Implementation | [How it uses Clothsy AI](#how-it-uses-clothsy-ai) (key on the server, idempotent starts, upload reuse, cache, retries by error code), [How measuring works](#how-measuring-works) (homography, tested to 0.3 cm through the real page), 44 unit tests |
+| Design | The mirror (curtain and before/after slider), the tap-to-measure tool with a loupe, and the photo check drawn on the buyer's own photo, all built for a phone first |
+| Potential Impact | A second-hand piece comes in one size and can't be exchanged; Coba Dulu answers "will it fit?" from real centimetres before the buyer pays |
+| Quality of the Idea | Try-on brought to the single preloved piece: the seller's measuring taps also crop the garment Clothsy reads, and a credit is only spent on a photo that passes the check |
+| Try-on result: latency and accuracy | [Try-on results](#try-on-results-latency-and-accuracy): every real run timed, and what each saved try-on got right and wrong |
+
+**Try it in one minute, without spending a credit:** open https://coba-dulu-iota.vercel.app/p/sample-blazer. The saved Clothsy run on a stock-photo shopper is there, marked as saved, with its time and the accuracy notes. Then type your own jacket's sizes to see the fit verdict.
+
 ## What it does
 
 **Seller**
@@ -38,11 +54,39 @@ Each sample piece also has a real saved Clothsy run on a stock-photo shopper, ma
 - Every result is captioned "AI-generated try-on by Clothsy AI", matching the label Clothsy embeds in the file.
 - The garment image Clothsy reads is not the listing photo: it is cut down to the garment using the seller's own measuring taps (seams, hem, cuffs) with a margin, and trimmed so the sheet of paper stays out (`src/lib/crop.ts`). The buyer still sees the full photo with the paper, as proof of the measuring.
 
+## Try-on results: latency and accuracy
+
+Real runs only:
+
+| Date | Piece | Measured | Time |
+|---|---|---|---|
+| 16 Dec 2026 | Jacket (photo before the label retouch), sample shopper | upload to finished picture | 19.7 s |
+| 16 Dec 2026 | Blouse, sample shopper | upload to finished picture | 27.7 s |
+| 16 Dec 2026 | Live site, own photo | buyer's tap to finished picture | 23.5 s (15 s of it inside Clothsy) |
+| 17 Dec 2026 | Jacket, sample shopper | upload to finished picture | 38.7 s |
+| 17 Dec 2026 | Live site on a phone-size browser, jacket, sample shopper | buyer's tap to finished picture | 108.5 s |
+
+All five finished first time. Because the same jacket took 19.7 s one day and 108.5 s the next, the page always shows the time it just measured, never a fixed promise.
+
+What we checked by eye against the seller's photo: the jacket kept its collarless V neck, stepped uneven hem, chest pocket and hip-length crop, and got one thing wrong (a second button appears; the jacket has one). The blouse kept its rounded white collar, deep white cuffs, dark gingham check and straight hem.
+
+![The photo check on a phone: one person, shoulders and hips in frame, before any credit is spent](docs/photo-check.png)
+
 ## How measuring works
 
 The four corners of a sheet of known size give a homography (a projective transform) from photo pixels to millimetres on the table, solved with Gaussian elimination in `src/lib/measure.ts`. A photo taken at an angle still measures true. The tool reports an error bar from the paper's size in the photo, rejects a steep angle or a paper that is too small, and, on a near-overhead photo, notices when the sheet's shape fits F4 better than the A4 that was chosen.
 
 `e2e/measure_e2e.py` checks the whole tool through the real page: it draws an A4 sheet and four lines of known length on one plane seen at an angle, taps them like a seller would, and requires every result within 0.3 cm of the truth. Current result: chest 53.0 (truth 53.00), shoulders 44.0 (44.00), length 52.0 (52.00), sleeve 57.9 (57.87). Changing the paper to US Letter in the code makes it fail by 1.3 to 3.2 cm.
+
+<img src="docs/measure-phone.png" alt="A seller measuring on a phone: the four paper corners with the loupe, then each size in real centimetres with an error bar" width="720">
+
+## Limits
+
+- Try-on time depends on Clothsy's queue: 19.7 s to 108.5 s in our runs.
+- A try-on shows the look, not the fit. It can add details the piece doesn't have (a second button on the jacket), which is why the fit verdict comes from the measurements.
+- Measuring needs the garment laid flat next to a sheet of A4 or F4 (Folio) paper, photographed from near overhead; a steep angle or a small sheet is refused rather than guessed.
+- Free try-ons are capped at 4 per visitor and 20 per day to keep credits for judging.
+- The interface is English only for the judged version.
 
 ## Run it
 
