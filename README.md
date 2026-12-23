@@ -4,7 +4,7 @@
 
 Second-hand clothes come in one size: the one in the photo. Coba Dulu ("try it first" in Indonesian) is a fitting room for a single preloved garment sold by a small seller on Instagram or WhatsApp. The buyer checks the piece's real measurements against a garment they already own and love, then sees the piece on their own photo with Clothsy AI's virtual try-on, and sends the result to the seller on WhatsApp.
 
-Built for HackTheFashion Global '26 with the Clothsy AI API.
+Built for HackTheFashion Global '26 with the Clothsy AI API. **Track: Fashion for Everyone** (resale). Coba Dulu is built for the second-hand market, where a piece comes in one size and can't be exchanged. It also answers Try-On Commerce: fit guidance from real centimetres that prevents a return the seller can't take.
 
 **Try it:** https://coba-dulu-iota.vercel.app (no account; free until judging ends on 8 Jan 2027) · **Video:** https://youtu.be/xLYwB7pYT38
 
