@@ -68,10 +68,15 @@ export function sellView(main: HTMLElement) {
     if (!img) return;
     measureTool({ host: tool, image: img, kind, onChange: (s, ready, paper, w) => { sizes = s; measured = ready; paperUsed = paper; where = w; } });
   }
+  main.querySelector<HTMLInputElement>("#s-photo")!.addEventListener("click", e => { (e.target as HTMLInputElement).value = ""; });
   main.querySelector<HTMLInputElement>("#s-photo")!.addEventListener("change", async e => {
     const f = (e.target as HTMLInputElement).files?.[0]; if (!f) return;
-    const s = await shrink(f, 1600); photo = s.blob;
-    img = new Image(); img.src = URL.createObjectURL(s.blob); await img.decode();
+    tool.innerHTML = `<p class="progress" role="status">Opening your photo…</p>`;
+    try {
+      const s = await shrink(f, 1600), next = new Image();
+      next.src = URL.createObjectURL(s.blob); await next.decode();
+      photo = s.blob; img = next;
+    } catch { photo = img = null; tool.innerHTML = `<ul class="issues"><li class="stop">This file isn't a photo we can read. Use a JPEG or PNG.</li></ul>`; return; }
     startTool();
   });
   function typedForm() {

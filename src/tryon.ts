@@ -47,11 +47,16 @@ export function warmPose() {
   pose().catch(() => {});
 }
 
-/** Runs the photo coach on a photo. Falls back to size and light checks if the model can't load. */
+/** How long a buyer waits for the body check to load. After that the photo goes on without it (the download carries on for the next photo). */
+export const POSE_WAIT = 8000;
+
+/** Runs the photo coach on a photo. Falls back to size and light checks if the model can't load, or isn't here in time. */
 export async function checkPhoto(bitmap: ImageBitmap, kind: Kind): Promise<{ issues: Issue[]; modelRan: boolean; ms: number; loadMs: number; poses: Landmark[][] }> {
   const tLoad = performance.now();
   let detect: PoseFn | null = null;
-  try { detect = await pose(); } catch { detect = null; }
+  let timer = 0;
+  try { detect = await Promise.race([pose(), new Promise<null>(res => { timer = window.setTimeout(() => res(null), POSE_WAIT); })]); } catch { detect = null; }
+  clearTimeout(timer);
   const loadMs = Math.round(performance.now() - tLoad);
   const t0 = performance.now();
   const small = document.createElement("canvas");

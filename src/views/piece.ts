@@ -1,7 +1,7 @@
 import { compareFit, DIMS, HOW, type Dim, type FitResult, type Sizes } from "../lib/fit.ts";
 import { formatPrice, loadPiece, mySizes, saveMySizes, SHOPPER, type Piece } from "../pieces.ts";
 import { measureTool } from "../ui/measureTool.ts";
-import { checkPhoto, runTryon, shrink, poseOverlay, warmPose, isPoseReady } from "../tryon.ts";
+import { checkPhoto, POSE_WAIT, runTryon, shrink, poseOverlay, warmPose, isPoseReady } from "../tryon.ts";
 import { esc } from "../util.ts";
 import { attachMarks, marksLayer } from "../ui/marks.ts";
 import { heldPanel, mirrorCard, reveal } from "../ui/mirror.ts";
@@ -124,8 +124,9 @@ export async function pieceView(main: HTMLElement, id: string) {
       <div class="actions"><label class="btn ghost" for="mine-photo">Choose the photo</label><input class="sr" id="mine-photo" type="file" accept="image/*" /></div><div id="mine-tool"></div>`;
     mine.querySelector<HTMLInputElement>("#mine-photo")!.addEventListener("change", async e => {
       const f = (e.target as HTMLInputElement).files?.[0]; if (!f) return;
-      const img = new Image(); img.src = URL.createObjectURL(f); await img.decode();
-      measureTool({ host: mine.querySelector("#mine-tool")!, image: img, kind: piece.kind, onChange: (s) => {
+      const host = mine.querySelector<HTMLElement>("#mine-tool")!, img = new Image(); img.src = URL.createObjectURL(f);
+      try { await img.decode(); } catch { host.innerHTML = `<ul class="issues"><li class="stop">This file isn't a photo we can read. Use a JPEG or PNG.</li></ul>`; return; }
+      measureTool({ host, image: img, kind: piece.kind, onChange: (s) => {
         sizes = { ...sizes, ...s }; saveMySizes(piece.kind, sizes); showFit();
       } });
     });
@@ -147,21 +148,31 @@ export async function pieceView(main: HTMLElement, id: string) {
   }
   const coachEl = main.querySelector<HTMLElement>("#coach")!;
   const tryOut = main.querySelector<HTMLElement>("#tryon-out")!;
+  let photoTurn = 0;
+  // Choosing the same photo again must count as a choice too.
+  main.querySelector<HTMLInputElement>("#photo")!.addEventListener("click", e => { (e.target as HTMLInputElement).value = ""; });
   main.querySelector<HTMLInputElement>("#photo")!.addEventListener("change", async e => {
     const f = (e.target as HTMLInputElement).files?.[0]; if (!f) return;
+    const turn = ++photoTurn; // a newer photo replaces a check still running
     tryOut.innerHTML = "";
-    coachEl.innerHTML = `<p class="how">${isPoseReady() ? "Checking your photo on this phone…" : "Loading the body check (first time only), then checking your photo on this phone…"}</p>`;
+    coachEl.innerHTML = `<p class="progress" role="status">Opening your photo…</p>`;
     let shrunk: Awaited<ReturnType<typeof shrink>>;
     try { shrunk = await shrink(f); } catch { coachEl.innerHTML = `<ul class="issues"><li class="stop">This file isn't a photo we can read. Use a JPEG or PNG.</li></ul>`; return; }
-    const { issues, modelRan, ms, loadMs, poses } = await checkPhoto(shrunk.bitmap, piece.kind);
-    const stops = issues.filter(i => i.level === "stop");
+    if (turn !== photoTurn) return;
     const preview = URL.createObjectURL(shrunk.blob);
+    const pair = (overlay = "") => `<div class="pair section-gap"><div class="me" style="aspect-ratio:${shrunk.bitmap.width} / ${shrunk.bitmap.height}"><img src="${preview}" alt="Your photo${overlay ? ", with each person the check found outlined" : ""}" />${overlay}</div><img src="${esc(piece.photo)}" alt="${esc(piece.title)}" /></div>`;
+    // The photo shows at once: the body check can take seconds to load on a slow connection.
+    coachEl.innerHTML = `${pair()}<p class="progress" role="status">${isPoseReady() ? "Checking your photo on this phone" : `Got your photo. Loading the body check, ${POSE_WAIT / 1000} seconds at most`}</p>`;
+    coachEl.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "nearest" });
+    const { issues, modelRan, ms, loadMs, poses } = await checkPhoto(shrunk.bitmap, piece.kind);
+    if (turn !== photoTurn) return;
+    const stops = issues.filter(i => i.level === "stop");
     coachEl.innerHTML = `
-      <div class="pair section-gap"><div class="me" style="aspect-ratio:${shrunk.bitmap.width} / ${shrunk.bitmap.height}"><img src="${preview}" alt="Your photo, with each person the check found outlined" />${poseOverlay(poses, shrunk.bitmap.width / shrunk.bitmap.height, stops.length > 0)}</div><img src="${esc(piece.photo)}" alt="${esc(piece.title)}" /></div>
+      ${pair(modelRan ? poseOverlay(poses, shrunk.bitmap.width / shrunk.bitmap.height, stops.length > 0) : "")}
       <ul class="issues">
-        ${issues.length ? issues.map(i => `<li class="${i.level}">${esc(i.text)}</li>`).join("") : `<li class="ok">Good photo: one person, facing the camera, in frame and well lit.</li>`}
+        ${issues.length ? issues.map(i => `<li class="${i.level}">${esc(i.text)}</li>`).join("") : `<li class="ok">${modelRan ? "Good photo: one person, facing the camera, in frame and well lit." : `Size and light are good. Check for yourself that it's only you, facing the camera, ${piece.kind === "bottom" || piece.kind === "skirt" ? "from head to feet" : "with shoulders and hips in frame"}.`}</li>`}
       </ul>
-      <p class="how">Checked on your phone in ${ms} ms${modelRan ? (loadMs > 400 ? `, after loading the body check once (${(loadMs / 1000).toFixed(1)} s)` : "") : " (size and light only: the body check couldn't load)"}. Your photo hasn't left this phone.</p>
+      <p class="how">Checked on your phone in ${ms} ms${modelRan ? (loadMs > 400 ? `, after loading the body check once (${(loadMs / 1000).toFixed(1)} s)` : "") : " (size and light only: the body check didn't load in time)"}. Your photo hasn't left this phone.</p>
       ${stops.length ? `<div class="actions"><label class="btn" for="photo">Choose another photo</label></div>` : `
       <form id="consent-form" class="section-gap">
         <label class="check"><input type="checkbox" id="consent" required /> <span>I'm 18 or over, this is a photo of me, and I agree to it being sent to Clothsy AI to make a virtual try-on. <a href="/privacy" data-link>How the photo is used</a></span></label>
@@ -214,7 +225,8 @@ export async function pieceView(main: HTMLElement, id: string) {
         go.textContent = "Choose another photo"; go.type = "button"; go.disabled = false;
         go.onclick = () => { const input = main.querySelector<HTMLInputElement>("#photo")!; input.value = ""; input.click(); };
       } else {
-        tryOut.innerHTML = `<ul class="issues"><li class="stop">${esc(res.message)}</li></ul>${piece.shopperRun ? `<div class="actions"><button class="btn ghost" type="button" id="saved-run">See a saved try-on instead</button></div>` : ""}`;
+        tryOut.innerHTML = `<ul class="issues"><li class="stop">${esc(res.message)}</li></ul>${piece.shopperRun ? `<div class="actions"><button class="btn ghost" type="button" id="saved-run">See a saved try-on instead</button></div>` : `<div class="actions"><a class="btn ghost" href="/p/sample-blazer#try" data-link>See a saved try-on of the jacket</a></div>`}`;
+        tryOut.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "nearest" });
         // Clothsy can be down for days (it was from 25 Dec 2026): offer the real run we saved, not a dead end.
         tryOut.querySelector<HTMLButtonElement>("#saved-run")?.addEventListener("click", () => main.querySelector<HTMLButtonElement>("#sample-shopper")!.click());
         go.textContent = "See it on me"; go.disabled = false;

@@ -101,6 +101,7 @@ npm run dev          # http://localhost:5173, API routes included
 npm test             # 48 unit tests (Node 22+)
 npm run e2e          # with the dev server on port 5191: python e2e/a4_fixture.py && python e2e/measure_e2e.py
 python e2e/rail_wardrobe_e2e.py   # same dev server: the rail, the closer look and the wardrobe on a laptop and two phones
+python e2e/photo_e2e.py             # choosing a photo always answers: stalled connection, the same photo twice, an unreadable file
 ```
 
 Environment variables for the server (copy `.env.example` to `.env.local`):
