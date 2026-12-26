@@ -6,7 +6,7 @@ Second-hand clothes come in one size: the one in the photo. Coba Dulu ("try it f
 
 Built for HackTheFashion Global '26 with the Clothsy AI API. **Track: Fashion for Everyone** (resale). Coba Dulu is built for the second-hand market, where a piece comes in one size and can't be exchanged. It also answers Try-On Commerce: fit guidance from real centimetres that prevents a return the seller can't take.
 
-**Try it:** https://coba-dulu-iota.vercel.app (no account; free until judging ends on 29 Jan 2027) · **Video:** https://youtu.be/xLYwB7pYT38
+**Try it:** https://coba-dulu-iota.vercel.app (no account; free until judging ends on 29 Jan 2027) · **Video:** https://youtu.be/c06xXzbwcC0
 
 ![A real saved Clothsy try-on in the mirror, with what it kept from the seller's photo and the one thing it got wrong](docs/mirror.png)
 
@@ -37,6 +37,10 @@ Built for HackTheFashion Global '26 with the Clothsy AI API. **Track: Fashion fo
 3. Picks a photo of themselves. A photo check runs in the browser (MediaPipe Pose; 88 to 170 ms per photo in desktop Chrome once the model has loaded) and draws what it found on the photo: more than one person, cut-off shoulders or hips, turned sideways, too dark. A try-on credit is only spent on a photo that passes.
 4. Ticks that they are 18 or over and the photo is of them, and gets the Clothsy try-on in a mirror: a curtain opens on it, a slider moves between their own photo and the try-on, it is labelled "AI-generated try-on by Clothsy AI" and timed from tap to finished picture.
 5. Messages the seller on WhatsApp with the fit summary prefilled, or sends a 9:16 picture of the result (try-on, title, price, fit verdict, time, AI label, link).
+
+6. Browses the rail on the home page: pieces hang edge-on at one scale, turn to face you when touched, and open for a closer look. **My wardrobe** keeps the ones they like, their own sizes and the try-ons they choose to save, in their browser only.
+
+![On a phone: the rail with the fit against your saved jacket, the closer look, and My wardrobe](docs/wardrobe.png)
 
 The sample jacket and blouse also have a real saved Clothsy run on a stock-photo shopper, marked as a saved run, with what the try-on kept from the seller's photo and what it got wrong.
 
