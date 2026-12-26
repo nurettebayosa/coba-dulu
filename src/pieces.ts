@@ -16,6 +16,9 @@ export type Piece = {
   photoSize?: [number, number];
   /** Garment-only crop the try-on reads (built-in samples; seller crops are stored server-side). */
   tryonPhoto?: string;
+  /** The photo without its background, for the rail: its pixel size, its real width in cm, and where the
+   *  hanger meets it (percent of its width and height). Samples only. */
+  cut?: { src: string; size: [number, number]; cm: number; hook: [number, number] };
   sizes: Sizes;
   marks?: Marks;
   measuredWith: "a4" | "f4" | "typed";
@@ -38,6 +41,7 @@ export const SAMPLES: Piece[] = [
   {
     id: "sample-blazer", serial: "0417", title: "Grey cropped denim jacket", kind: "outer", price: 145000, stretch: false,
     condition: "Worn a few times. No marks, lining intact, one button.", photo: "/samples/blazer.jpg", photoSize: [1600, 1060], tryonPhoto: "/samples/blazer-tryon.jpg",
+    cut: { src: "/samples/blazer-cut.webp", size: [910, 484], cm: 130, hook: [49.5, 1] },
     sizes: { chest: { cm: 53 }, shoulder: { cm: 44 }, length: { cm: 52 }, sleeve: { cm: 58 } },
     marks: { chest: [30.5, 42, 66.5, 42], shoulder: [33, 18, 65, 17], length: [38, 14, 38, 72], sleeve: [65, 18, 91.5, 76] },
     measuredWith: "typed", seller: { name: "Sample seller" }, sample: true,
@@ -49,6 +53,7 @@ export const SAMPLES: Piece[] = [
   {
     id: "sample-gingham", serial: "0418", title: "Gingham blouse with white collar", kind: "top", price: 85000, stretch: false,
     condition: "Like new. Cuffs and collar bright white.", photo: "/samples/gingham.jpg", photoSize: [1600, 1067], tryonPhoto: "/samples/gingham-tryon.jpg",
+    cut: { src: "/samples/gingham-cut.webp", size: [651, 468], cm: 93, hook: [39, 8] },
     sizes: { chest: { cm: 47 }, shoulder: { cm: 38 }, length: { cm: 58 }, sleeve: { cm: 56 } },
     marks: { chest: [29, 38, 70, 38], shoulder: [28, 21, 69, 19], length: [36, 16, 36, 89], sleeve: [69, 19, 96, 66] },
     measuredWith: "typed", seller: { name: "Sample seller" }, sample: true,
@@ -56,6 +61,30 @@ export const SAMPLES: Piece[] = [
     shopperRun: { result: "/samples/shopper-gingham.jpg", seconds: 27.7, date: "16 Dec 2026",
       held: ["Rounded white collar", "Deep white cuffs, a button on one", "Dark gingham check", "Straight, stitched hem"],
       differs: [] },
+  },
+  {
+    id: "sample-mockneck", serial: "0419", title: "Brown funnel-neck top", kind: "top", price: 95000, stretch: false,
+    condition: "Good. Soft from washing, the seams are sound.", photo: "/samples/mockneck.jpg", photoSize: [1200, 1452],
+    cut: { src: "/samples/mockneck-cut.webp", size: [581, 686], cm: 83, hook: [58, 3] },
+    sizes: { chest: { cm: 48 }, length: { cm: 65 } },
+    marks: { chest: [20.5, 38, 72.5, 38], length: [32, 16.5, 32, 74.5] },
+    measuredWith: "typed", seller: { name: "Sample seller" }, sample: true, credit: "Photo: Skylar Kang, Pexels",
+  },
+  {
+    id: "sample-knit", serial: "0420", title: "Cream knit with a draped front", kind: "top", price: 120000, stretch: true,
+    condition: "Like new. Fine knit, no pulls.", photo: "/samples/knit.jpg", photoSize: [1200, 1260],
+    cut: { src: "/samples/knit-cut.webp", size: [490, 500], cm: 70, hook: [54, 3] },
+    sizes: { chest: { cm: 38 }, shoulder: { cm: 37.5 }, length: { cm: 69 }, sleeve: { cm: 28 } },
+    marks: { chest: [22.5, 41, 73, 41], shoulder: [27, 10, 77, 12], length: [36, 7, 36, 94], sleeve: [77, 12, 89, 47] },
+    measuredWith: "typed", seller: { name: "Sample seller" }, sample: true, credit: "Photo: Skylar Kang, Pexels",
+  },
+  {
+    id: "sample-trousers", serial: "0421", title: "Two-tone trousers with cord ties", kind: "bottom", price: 135000, stretch: false,
+    condition: "Good. Cords all there, hems clean.", photo: "/samples/trousers.jpg", photoSize: [1200, 1814],
+    cut: { src: "/samples/trousers-cut.webp", size: [476, 791], cm: 68, hook: [58, 3] },
+    sizes: { waist: { cm: 38 }, hip: { cm: 48 }, inseam: { cm: 49 } },
+    marks: { waist: [33.5, 5.5, 79.5, 8.5], hip: [27, 23, 85.4, 23], inseam: [53, 32.5, 57.7, 71] },
+    measuredWith: "typed", seller: { name: "Sample seller" }, sample: true, credit: "Photo: Skylar Kang, Pexels",
   },
 ];
 

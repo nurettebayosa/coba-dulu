@@ -1,15 +1,16 @@
-import { SAMPLES, SHOPPER, formatPrice, mySizes, type Piece } from "../pieces.ts";
+import { SAMPLES, SHOPPER, formatPrice, mySizes } from "../pieces.ts";
 import { esc } from "../util.ts";
 import { compareFit, type Sizes } from "../lib/fit.ts";
 import { attachMarks, LABEL, marksLayer } from "../ui/marks.ts";
 import { heldPanel, reveal } from "../ui/mirror.ts";
+import { attachRail, railMarkup } from "../ui/rail.ts";
+import { signed, VERDICT } from "../ui/versus.ts";
 
 // The opening demo is the product working, not a description of it: the sample jacket in the fitting-room
 // mirror with tailor's tape along each size, its hangtag, and a tape of the visitor's own jacket against it.
 const DEMO = SAMPLES[0];
 const RUN = DEMO.shopperRun;
 const EXAMPLE_YOURS: Sizes = { chest: { cm: 52.5 }, shoulder: { cm: 43.5 }, length: { cm: 53 }, sleeve: { cm: 58.5 } };
-const VERDICT: Record<string, string> = { fits: "Fits", "fits-roomy": "Roomy fit", "fits-snug": "Snug fit", check: "Check", "too-small": "Too small", "too-big": "Too big" };
 
 export function homeView(main: HTMLElement) {
   const fit = compareFit(DEMO.kind, DEMO.sizes, EXAMPLE_YOURS, { stretch: DEMO.stretch });
@@ -29,7 +30,7 @@ export function homeView(main: HTMLElement) {
           <span class="curtain l" aria-hidden="true"></span><span class="curtain r" aria-hidden="true"></span></div>
         </figure>
         <div class="hangtag demo-tag" aria-hidden="true"><span class="tag-no">No. ${DEMO.serial}</span><span class="tag-title">${esc(DEMO.title)}</span><span class="tag-price">${formatPrice(DEMO.price)}</span><span class="tag-verdict">${word}</span></div>
-        <div class="tape-strip" aria-hidden="true"><span class="tape-h">vs your favourite jacket</span>${fit.dims.map(d => `<span class="reading"><b>${LABEL[d.dim]}</b> ${d.diff > 0 ? "+" : d.diff < 0 ? "−" : "±"}${Math.abs(d.diff).toFixed(1)}</span>`).join("")}</div>
+        <div class="tape-strip" aria-hidden="true"><span class="tape-h">vs your favourite jacket</span>${fit.dims.map(d => `<span class="reading"><b>${LABEL[d.dim]}</b> ${signed(d.diff)}</span>`).join("")}</div>
       </div>
     </section>
     ${RUN ? `<section class="room fitting" aria-labelledby="h-mirror">
@@ -53,18 +54,11 @@ export function homeView(main: HTMLElement) {
     </section>
     <section class="rail" aria-labelledby="h-samples">
       <h2 id="h-samples">On the rail</h2>
-      <p class="rail-note">${SAMPLES.some(p => Object.keys(mySizes(p.kind)).length) ? "Each piece against the garment you saved on this phone." : "Save a garment you love on any piece, and every card here shows how it compares."}</p>
-      <ul>${SAMPLES.map(p => `<li class="rack-card">
-        <a class="rack-link" href="/p/${p.id}" data-link>
-          <span class="rack-photo"><img src="${p.photo}" alt="" loading="lazy" /></span>
-          <span class="rack-title">${esc(p.title)}</span>
-        </a>
-        <span class="hangtag mini" aria-hidden="true"><span class="tag-price">${formatPrice(p.price)}</span><span class="tag-no">No. ${p.serial}</span></span>
-        <span class="rack-vs">${vsYours(p)}</span>
-        <a class="rack-try" href="/p/${p.id}#try" data-link aria-label="Try on the ${esc(p.title.toLowerCase())}">Try on</a>
-      </li>`).join("")}</ul>
+      <p class="rail-note">${SAMPLES.some(p => Object.keys(mySizes(p.kind)).length) ? "Each piece against the garment you saved on this phone." : "Save a garment you love on any piece, and every piece here shows how it compares."}</p>
+      ${railMarkup()}
     </section>
   </div>`;
+  attachRail(main.querySelector<HTMLElement>(".rail")!);
   demoTour(main.querySelector<HTMLElement>(".demo")!);
   // The saved try-on opens its curtain when it comes into view, not while the visitor is still reading the hero.
   const host = main.querySelector<HTMLElement>(".fitting .reveal-host");
@@ -101,14 +95,4 @@ function demoTour(demo: HTMLElement) {
   };
   const timer = setInterval(step, 2200);
   setTimeout(step, 2000);
-}
-
-// The card's line under the photo: against the buyer's saved garment when there is one, else the chest size.
-function vsYours(p: Piece) {
-  const mine = mySizes(p.kind);
-  if (!Object.keys(mine).length) return `Chest ${p.sizes.chest?.cm.toFixed(0) ?? "?"} cm`;
-  const r = compareFit(p.kind, p.sizes, mine, { stretch: p.stretch });
-  const d = [...r.dims].sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff))[0];
-  if (!d) return `Chest ${p.sizes.chest?.cm.toFixed(0) ?? "?"} cm`;
-  return `<b>${VERDICT[r.verdict]}</b> · ${LABEL[d.dim].toLowerCase()} ${d.diff > 0 ? "+" : d.diff < 0 ? "−" : "±"}${Math.abs(d.diff).toFixed(1)} cm vs yours`;
 }

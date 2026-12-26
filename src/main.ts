@@ -3,6 +3,7 @@ import { homeView } from "./views/home.ts";
 import { pieceView } from "./views/piece.ts";
 import { sellView } from "./views/sell.ts";
 import { privacyView } from "./views/privacy.ts";
+import { wardrobeView } from "./views/wardrobe.ts";
 
 const main = document.getElementById("main")!;
 
@@ -13,6 +14,7 @@ async function route() {
   if (m) return pieceView(main, m[1]);
   if (path === "/sell") return sellView(main);
   if (path === "/privacy") return privacyView(main);
+  if (path === "/wardrobe") return wardrobeView(main);
   return homeView(main);
 }
 

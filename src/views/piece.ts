@@ -2,9 +2,11 @@ import { compareFit, DIMS, HOW, type Dim, type FitResult, type Sizes } from "../
 import { formatPrice, loadPiece, mySizes, saveMySizes, SHOPPER, type Piece } from "../pieces.ts";
 import { measureTool } from "../ui/measureTool.ts";
 import { checkPhoto, runTryon, shrink, poseOverlay, warmPose, isPoseReady } from "../tryon.ts";
-import { esc, toast } from "../util.ts";
+import { esc } from "../util.ts";
 import { attachMarks, marksLayer } from "../ui/marks.ts";
 import { heldPanel, mirrorCard, reveal } from "../ui/mirror.ts";
+import { attachKeep, keepButton, VERDICT } from "../ui/versus.ts";
+import { savePicture } from "../wardrobe.ts";
 
 const LABEL: Record<Dim, string> = { chest: "Chest", waist: "Waist", hip: "Hips", shoulder: "Shoulders", sleeve: "Sleeve", length: "Length", inseam: "Inseam" };
 const KIND: Record<Piece["kind"], string> = { top: "Top", outer: "Jacket", dress: "Dress", bottom: "Trousers", skirt: "Skirt" };
@@ -33,6 +35,7 @@ export async function pieceView(main: HTMLElement, id: string) {
       </tbody></table>
       <p class="how">${piece.measuredWith === "typed" ? "Measured flat by the seller and typed in." : `Measured flat from the seller's photo, against a sheet of ${piece.measuredWith === "f4" ? "F4" : "A4"} paper.`}${piece.sample ? ` This is a sample listing. ${piece.credit ? esc(piece.credit) + "." : ""}` : ""}</p>
       <div class="actions two"><a class="btn" href="#fit">Check the fit</a><a class="btn ghost" href="#try">Try it on</a></div>
+      <div class="actions">${keepButton(piece.id)}</div>
     </section>
 
     <section class="room" id="fit" aria-labelledby="fit-title">
@@ -54,6 +57,8 @@ export async function pieceView(main: HTMLElement, id: string) {
       <div id="tryon-out" aria-live="polite"></div>
     </section>
   </div>`;
+
+  attachKeep(main, piece);
 
   // ---------- marks: a size row and its line on the photo light up together ----------
   const marked = main.querySelector<HTMLElement>(".marked");
@@ -84,7 +89,7 @@ export async function pieceView(main: HTMLElement, id: string) {
     const stop = r.verdict === "too-small" || r.verdict === "too-big";
     const span = Math.max(6, ...r.dims.map(d => Math.abs(d.diff)));
     out.innerHTML = `
-      <div class="verdict"><span class="hangtag ${stop ? "stop" : ""} ${last?.verdict !== r.verdict ? "swing" : ""}">${verdictWord(r.verdict)}</span><p>${esc(r.headline)}</p></div>
+      <div class="verdict"><span class="hangtag ${stop ? "stop" : ""} ${last?.verdict !== r.verdict ? "swing" : ""}">${VERDICT[r.verdict]}</span><p>${esc(r.headline)}</p></div>
       <div class="compare" role="table" aria-label="This piece compared with yours">
         <div class="head" role="row"><span role="columnheader">This piece</span><span role="columnheader">Difference</span><span role="columnheader">Yours</span></div>
         ${r.dims.map(d => {
@@ -173,14 +178,24 @@ export async function pieceView(main: HTMLElement, id: string) {
       const secs = tryOut.querySelector<HTMLElement>("#secs")!;
       const res = await runTryon(shrunk.blob, piece.id, s => { secs.textContent = `${s.toFixed(1)} s`; });
       if (res.status === "success") {
-        const verdict = last && last.dims.length ? verdictWord(last.verdict) : null;
+        const verdict = last && last.dims.length ? VERDICT[last.verdict] : null;
         tryOut.innerHTML = `<div class="result section-gap">
           <figure class="mirror"><div class="reveal-host"></div><figcaption class="plate">AI-generated try-on by Clothsy AI. The real fit, colour and drape may differ.</figcaption></figure>
           <div class="mirror-foot">${verdict ? `<span class="hangtag swing ${last!.verdict === "too-small" || last!.verdict === "too-big" ? "stop" : ""}">${verdict}</span>` : ""}
             <p class="took">${res.cached ? `Already made for this photo: shown again from a saved run that took <span class="secs">${res.seconds.toFixed(1)} s</span>` : `<span class="secs">${res.seconds.toFixed(1)} s</span> from your tap to this picture`}</p></div>
-          <div class="actions">${waLink(piece, last)}<button class="btn ghost" type="button" id="send-card">Send this as a picture</button></div>
-          <p class="how">The try-on link works for 24 hours. Saving the picture keeps it on your phone.</p></div>`;
+          <div class="actions">${waLink(piece, last)}<button class="btn ghost" type="button" id="send-card">Send this as a picture</button><button class="btn ghost" type="button" id="keep-pic">Save to my wardrobe</button></div>
+          <p class="how">The try-on link works for 24 hours. Saving to your wardrobe keeps the picture in this browser, on this device, until you delete it.</p></div>`;
         reveal(tryOut.querySelector<HTMLElement>(".reveal-host")!, preview, res.resultUrl, `AI-generated preview of you wearing the ${piece.title}`);
+        const keepPic = tryOut.querySelector<HTMLButtonElement>("#keep-pic")!;
+        keepPic.addEventListener("click", async () => {
+          keepPic.disabled = true;
+          try {
+            const r = await fetch(`/api/result/${encodeURIComponent(res.id ?? "")}`);
+            if (!r.ok) throw new Error("result");
+            await savePicture({ id: res.id ?? String(Date.now()), pieceId: piece.id, title: piece.title, made: Date.now(), blob: await r.blob() });
+            keepPic.textContent = "Saved to my wardrobe";
+          } catch { keepPic.textContent = "Couldn't save it. Try again"; keepPic.disabled = false; }
+        });
         const send = tryOut.querySelector<HTMLButtonElement>("#send-card")!;
         send.addEventListener("click", async () => {
           send.disabled = true; send.textContent = "Making the picture…";
@@ -212,7 +227,7 @@ export async function pieceView(main: HTMLElement, id: string) {
   main.querySelector<HTMLButtonElement>("#sample-shopper")?.addEventListener("click", () => {
     if (!run) return;
     coachEl.innerHTML = "";
-    const verdict = last && last.dims.length ? verdictWord(last.verdict) : null;
+    const verdict = last && last.dims.length ? VERDICT[last.verdict] : null;
     tryOut.innerHTML = `<div class="result section-gap">
       <figure class="mirror"><div class="reveal-host"></div><figcaption class="plate">AI-generated try-on by Clothsy AI, on a sample shopper (stock photo: ${esc(SHOPPER.credit)}). The real fit, colour and drape may differ.</figcaption></figure>
       <div class="mirror-foot">${verdict ? `<span class="hangtag swing ${last!.verdict === "too-small" || last!.verdict === "too-big" ? "stop" : ""}">${verdict}</span>` : ""}
@@ -224,11 +239,6 @@ export async function pieceView(main: HTMLElement, id: string) {
   });
 
   if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
-  void toast;
-}
-
-function verdictWord(v: FitResult["verdict"]) {
-  return { fits: "Fits", "fits-roomy": "Roomy fit", "fits-snug": "Snug fit", check: "Check", "too-small": "Too small", "too-big": "Too big" }[v];
 }
 
 function waLink(piece: Piece, fit: FitResult | null) {
