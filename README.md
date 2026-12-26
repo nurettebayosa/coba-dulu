@@ -6,7 +6,7 @@ Second-hand clothes come in one size: the one in the photo. Coba Dulu ("try it f
 
 Built for HackTheFashion Global '26 with the Clothsy AI API. **Track: Fashion for Everyone** (resale). Coba Dulu is built for the second-hand market, where a piece comes in one size and can't be exchanged. It also answers Try-On Commerce: fit guidance from real centimetres that prevents a return the seller can't take.
 
-**Try it:** https://coba-dulu-iota.vercel.app (no account; free until judging ends on 8 Jan 2027) · **Video:** https://youtu.be/xLYwB7pYT38
+**Try it:** https://coba-dulu-iota.vercel.app (no account; free until judging ends on 29 Jan 2027) · **Video:** https://youtu.be/xLYwB7pYT38
 
 ![A real saved Clothsy try-on in the mirror, with what it kept from the seller's photo and the one thing it got wrong](docs/mirror.png)
 
@@ -82,6 +82,7 @@ The four corners of a sheet of known size give a homography (a projective transf
 
 ## Limits
 
+- **Clothsy paused its try-on service on 25 Dec 2026** (organisers' update to participants). On 26 Dec a new live try-on on our site was refused after 12.8 s, with nothing charged. Until it returns, the page says so and offers a saved real run; the listing, measuring and fit check don't use Clothsy and work as normal.
 - Try-on time depends on Clothsy's queue: 19.7 s to 108.5 s in our runs.
 - A try-on shows the look, not the fit. It can add details the piece doesn't have (a second button on the jacket), which is why the fit verdict comes from the measurements.
 - Measuring needs the garment laid flat next to a sheet of A4 or F4 (Folio) paper, photographed from near overhead; a steep angle or a small sheet is refused rather than guessed.

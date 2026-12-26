@@ -199,7 +199,9 @@ export async function pieceView(main: HTMLElement, id: string) {
         go.textContent = "Choose another photo"; go.type = "button"; go.disabled = false;
         go.onclick = () => { const input = main.querySelector<HTMLInputElement>("#photo")!; input.value = ""; input.click(); };
       } else {
-        tryOut.innerHTML = `<ul class="issues"><li class="stop">${esc(res.message)}</li></ul>`;
+        tryOut.innerHTML = `<ul class="issues"><li class="stop">${esc(res.message)}</li></ul>${piece.shopperRun ? `<div class="actions"><button class="btn ghost" type="button" id="saved-run">See a saved try-on instead</button></div>` : ""}`;
+        // Clothsy can be down for days (it was from 25 Dec 2026): offer the real run we saved, not a dead end.
+        tryOut.querySelector<HTMLButtonElement>("#saved-run")?.addEventListener("click", () => main.querySelector<HTMLButtonElement>("#sample-shopper")!.click());
         go.textContent = "See it on me"; go.disabled = false;
       }
     });
