@@ -94,7 +94,9 @@ function look(root: HTMLElement, p: Piece, item: HTMLElement) {
   attachKeep(d, p);
   const close = () => {
     pic.style.viewTransitionName = "piece";
-    morph(() => { d.close(); d.remove(); from.style.viewTransitionName = "piece"; });
+    const shut = () => { d.close(); d.remove(); from.style.viewTransitionName = "piece"; };
+    // WebKit's page process crashes when a modal dialog closes inside a view transition, so Safari closes it at once.
+    if (navigator.vendor.startsWith("Apple")) shut(); else morph(shut);
     setTimeout(() => { from.style.viewTransitionName = ""; }, 700);
   };
   d.addEventListener("cancel", e => { e.preventDefault(); close(); });
