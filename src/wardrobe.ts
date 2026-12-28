@@ -45,9 +45,16 @@ async function run<T>(mode: IDBTransactionMode, ask: (s: IDBObjectStore) => IDBR
     });
   } finally { d.close(); }
 }
-export const savePicture = (p: Picture) => run("readwrite", s => s.put(p));
+// Safari's private windows refuse a Blob in IndexedDB but take its bytes, so bytes are what is stored.
+export async function savePicture({ blob, ...p }: Picture) {
+  const bytes = await blob.arrayBuffer();
+  await run("readwrite", s => s.put({ ...p, bytes, type: blob.type }));
+}
 export const removePicture = (id: string) => run("readwrite", s => s.delete(id));
-export const pictures = async (): Promise<Picture[]> => (await run<Picture[]>("readonly", s => s.getAll())).sort((a, b) => b.made - a.made);
+type Stored = Omit<Picture, "blob"> & { blob?: Blob; bytes?: ArrayBuffer; type?: string };
+export const pictures = async (): Promise<Picture[]> => (await run<Stored[]>("readonly", s => s.getAll()))
+  .map(({ bytes, type, blob, ...p }) => ({ ...p, blob: blob ?? new Blob([bytes!], { type }) })) // older saves hold the Blob itself
+  .sort((a, b) => b.made - a.made);
 
 /** Deletes everything Coba Dulu keeps in this browser: pieces, pictures, sizes and settings. */
 export async function clearWardrobe() {

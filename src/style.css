@@ -75,7 +75,7 @@ a { color: inherit; text-underline-offset: 3px; text-decoration-thickness: 1px; 
 .mark { font-family: var(--serif); font-style: italic; font-weight: 600; font-size: 1.375rem; line-height: 1; text-decoration: none; color: var(--on-plum); }
 .serial { font-size: 0.8125rem; letter-spacing: 0.08em; color: var(--on-plum-soft); font-variant-numeric: tabular-nums; }
 
-main { padding: var(--s4) var(--s4) var(--s8); outline: none; color: var(--on-plum); }
+main { padding: var(--s4) var(--s4) var(--s8); outline: none; overflow-x: clip; color: var(--on-plum); }
 .stack { width: var(--col); margin-inline: auto; display: grid; gap: var(--s5); }
 
 /* ---------- rooms: the off-white working surfaces ---------- */

@@ -14,7 +14,7 @@ def go(b, w, h, touch):
     c = b.new_context(viewport={"width": w, "height": h}, has_touch=touch, is_mobile=touch); pg = c.new_page()
     errors = []; pg.on("pageerror", lambda e: errors.append(str(e))); pg.on("console", lambda m: errors.append(m.text) if m.type == "error" and not m.text.startswith("INFO:") else None)
     shot = lambda n: SHOTS and pg.screenshot(path=f"{SHOTS}/{w}-{n}.png")
-    fits = lambda: pg.evaluate("document.documentElement.scrollWidth <= innerWidth") or errors.append("sideways scroll at " + pg.url)
+    fits = lambda: pg.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth") or errors.append("sideways scroll at " + pg.url)
     pg.goto(URL, wait_until="networkidle"); fits()
     pg.locator(".rail-stage").scroll_into_view_if_needed(); pg.evaluate("document.querySelector('.rail').scrollIntoView()"); pg.wait_for_timeout(900); shot("rail")
     h3 = pg.locator(".rail-card h3"); expect(h3).to_have_text("Cream knit with a draped front")
