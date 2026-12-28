@@ -178,7 +178,7 @@ h1 em, h2 em { font-style: italic; }
 .lead .btn.ghost:hover, .hero .btn.ghost:hover { background: rgba(244, 239, 231, 0.08); }
 .btn[disabled], .btn[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; transform: none; }
 .btn.small { min-height: 40px; padding: var(--s2) var(--s4); font-size: 0.9375rem; }
-.linkish { background: none; border: 0; padding: 0; color: var(--plum); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; font-size: 0.9375rem; }
+.linkish { min-height: 24px; background: none; border: 0; padding: 0; color: var(--plum); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; font-size: 0.9375rem; }
 
 /* ---------- fields ---------- */
 .field { display: grid; gap: var(--s1); align-content: start; }
