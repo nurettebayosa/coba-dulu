@@ -86,7 +86,7 @@ The four corners of a sheet of known size give a homography (a projective transf
 
 ## Limits
 
-- **Clothsy paused its try-on service on 25 Dec 2026** (organisers' update to participants). On 26 Dec a new live try-on on our site was refused after 12.8 s, with nothing charged. Until it returns, the page says so and offers a saved real run; the listing, measuring and fit check don't use Clothsy and work as normal.
+- **Clothsy paused its try-on service on 25 Dec 2026** (organisers' update to participants). On 26 Dec a new live try-on on our site was refused after 12.8 s, with nothing charged, and a direct API test on 28 Dec still got a 503. Until it returns, the page says so and offers a saved real run; the listing, measuring and fit check don't use Clothsy and work as normal.
 - Try-on time depends on Clothsy's queue: 19.7 s to 108.5 s in our runs.
 - A try-on shows the look, not the fit. It can add details the piece doesn't have (a second button on the jacket), which is why the fit verdict comes from the measurements.
 - Measuring needs the garment laid flat next to a sheet of A4 or F4 (Folio) paper, photographed from near overhead; a steep angle or a small sheet is refused rather than guessed.
