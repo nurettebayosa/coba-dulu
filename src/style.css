@@ -324,6 +324,7 @@ label:has(+ input.sr:focus-visible) { outline: 2px solid var(--tape); outline-of
 .room label:has(+ input.sr:focus-visible) { outline-color: var(--plum); }
 .nowrap { white-space: nowrap; }
 .sizes td.word { font-weight: 400; white-space: normal; }
+.sizes td.wrap { white-space: normal; padding-left: var(--s3); }
 
 /* ---------- home: the cover ---------- */
 .hero { display: grid; gap: var(--s6); padding-top: var(--s3); }
