@@ -24,7 +24,7 @@ document.addEventListener("click", e => {
   e.preventDefault();
   history.pushState(null, "", a.getAttribute("href")!);
   route().then(() => {
-    const target = location.hash ? document.querySelector(location.hash) : null;
+    const target = location.hash ? document.querySelector(location.hash === "#sample" ? "#tryon-out" : location.hash) : null;
     if (target) target.scrollIntoView(); else window.scrollTo(0, 0);
     main.focus({ preventScroll: true });
   });

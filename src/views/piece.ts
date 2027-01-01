@@ -109,7 +109,12 @@ export async function pieceView(main: HTMLElement, id: string) {
   const typeForm = () => {
     mine.innerHTML = `<form class="grid2" id="mine-form" novalidate>
       ${dims.map(d => `<div class="field"><label for="m-${d}">${LABEL[d]} (cm)</label><input class="input" id="m-${d}" name="${d}" inputmode="decimal" autocomplete="off" value="${sizes[d]?.cm ?? ""}" aria-describedby="h-${d}" /><span class="hint" id="h-${d}">${HOW[d]}</span></div>`).join("")}
-    </form>`;
+    </form>${piece.sample && !Object.keys(sizes).length ? `<div class="actions"><button class="btn ghost" type="button" id="example">Fill in example numbers</button></div>` : ""}`;
+    // Made-up numbers, so a visitor without a tape measure can see the comparison. They aren't saved.
+    mine.querySelector<HTMLButtonElement>("#example")?.addEventListener("click", () => {
+      dims.forEach((d, i) => { const s = piece.sizes[d]; if (s) sizes = { ...sizes, [d]: { cm: s.cm + [-0.5, -1, 1, 0.5][i % 4]! } }; });
+      typeForm(); showFit(); out.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "nearest" });
+    });
     mine.querySelector("form")!.addEventListener("input", e => {
       const el = e.target as HTMLInputElement;
       const v = parseFloat(el.value.replace(",", "."));
@@ -225,7 +230,7 @@ export async function pieceView(main: HTMLElement, id: string) {
         go.textContent = "Choose another photo"; go.type = "button"; go.disabled = false;
         go.onclick = () => { const input = main.querySelector<HTMLInputElement>("#photo")!; input.value = ""; input.click(); };
       } else {
-        tryOut.innerHTML = `<ul class="issues"><li class="stop">${esc(res.message)}</li></ul>${piece.shopperRun ? `<div class="actions"><button class="btn ghost" type="button" id="saved-run">See a saved try-on instead</button></div>` : `<div class="actions"><a class="btn ghost" href="/p/sample-blazer#try" data-link>See a saved try-on of the jacket</a></div>`}`;
+        tryOut.innerHTML = `<ul class="issues"><li class="stop">${esc(res.message)}</li></ul>${piece.shopperRun ? `<div class="actions"><button class="btn ghost" type="button" id="saved-run">See a saved try-on instead</button></div>` : `<div class="actions"><a class="btn ghost" href="/p/sample-blazer#sample" data-link>See a saved try-on of the jacket</a></div>`}`;
         tryOut.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "nearest" });
         // Clothsy can be down for days (it was from 25 Dec 2026): offer the real run we saved, not a dead end.
         tryOut.querySelector<HTMLButtonElement>("#saved-run")?.addEventListener("click", () => main.querySelector<HTMLButtonElement>("#sample-shopper")!.click());
@@ -250,7 +255,9 @@ export async function pieceView(main: HTMLElement, id: string) {
     tryOut.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
   });
 
-  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  // The home page's button promises a try-on, so it opens on one.
+  if (location.hash === "#sample" && run) main.querySelector<HTMLButtonElement>("#sample-shopper")!.click();
+  else if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
 }
 
 function waLink(piece: Piece, fit: FitResult | null) {

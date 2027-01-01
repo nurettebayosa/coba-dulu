@@ -69,6 +69,9 @@ export const SAMPLES: Piece[] = [
     sizes: { chest: { cm: 48 }, length: { cm: 65 } },
     marks: { chest: [20.5, 38, 72.5, 38], length: [32, 16.5, 32, 74.5] },
     measuredWith: "typed", seller: { name: "Sample seller" }, sample: true, credit: "Photo: Skylar Kang, Pexels",
+    shopperRun: { result: "/samples/shopper-mockneck.jpg", seconds: 9.4, date: "1 Jan 2027",
+      held: ["Funnel neck", "Square stitched panels", "Seams across the sleeves"],
+      differs: ["Longer than the real top", "Almost black; the top is dark brown"] },
   },
   {
     id: "sample-knit", serial: "0420", title: "Cream knit with a draped front", kind: "top", price: 120000, stretch: true,
@@ -77,6 +80,9 @@ export const SAMPLES: Piece[] = [
     sizes: { chest: { cm: 38 }, shoulder: { cm: 37.5 }, length: { cm: 69 }, sleeve: { cm: 28 } },
     marks: { chest: [22.5, 41, 73, 41], shoulder: [27, 10, 77, 12], length: [36, 7, 36, 94], sleeve: [77, 12, 89, 47] },
     measuredWith: "typed", seller: { name: "Sample seller" }, sample: true, credit: "Photo: Skylar Kang, Pexels",
+    shopperRun: { result: "/samples/shopper-knit.jpg", seconds: 7.0, date: "1 Jan 2027",
+      held: ["Rounded inset on the front", "Gathered short sleeves", "Deep waistband"],
+      differs: ["The draped front lies flat", "A yellower cream than the photo"] },
   },
   {
     id: "sample-trousers", serial: "0421", title: "Two-tone trousers with cord ties", kind: "bottom", price: 135000, stretch: false,
@@ -85,6 +91,9 @@ export const SAMPLES: Piece[] = [
     sizes: { waist: { cm: 38 }, hip: { cm: 48 }, inseam: { cm: 49 } },
     marks: { waist: [33.5, 5.5, 79.5, 8.5], hip: [27, 23, 85.4, 23], inseam: [53, 32.5, 57.7, 71] },
     measuredWith: "typed", seller: { name: "Sample seller" }, sample: true, credit: "Photo: Skylar Kang, Pexels",
+    shopperRun: { result: "/samples/shopper-trousers.jpg", seconds: 11.4, date: "1 Jan 2027",
+      held: ["Tan hem bands", "Butterfly ties with long cords", "Slits at the hem"],
+      differs: ["A strip of her own jeans shows at each hip"] },
   },
 ];
 

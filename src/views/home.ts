@@ -22,7 +22,7 @@ export function homeView(main: HTMLElement) {
       <div class="hero-copy">
         <h1 id="h-title"><span class="wordmark">Coba Dulu</span><span class="rule-tape" aria-hidden="true"></span><span class="promise">Try the <span class="nowrap">one-of-a-kind</span> piece on <em>before you pay</em></span></h1>
         <p class="lede">Second-hand clothes come in one size: the one in the photo. Coba Dulu (Indonesian for “try it first”) measures the piece from the seller's photo, holds it against a garment you already love, and shows it on your own photo.</p>
-        <div class="actions"><a class="btn" href="/p/${DEMO.id}" data-link>Try on the sample jacket</a><a class="btn ghost" href="/sell" data-link>List a piece you're selling</a></div>
+        <div class="actions"><a class="btn" href="/p/${DEMO.id}#sample" data-link>Try on the sample jacket</a><a class="btn ghost" href="/sell" data-link>List a piece you're selling</a></div>
       </div>
       <div class="demo" role="img" aria-label="${esc(`Example: the ${DEMO.title.toLowerCase()} measured on its photo and held against your own jacket: ${word}`)}">
         <figure class="mirror demo-mirror"><div class="glass"><div class="marked"${DEMO.photoSize ? ` style="--ar:${(DEMO.photoSize[0] / DEMO.photoSize[1]).toFixed(4)}"` : ""}>
